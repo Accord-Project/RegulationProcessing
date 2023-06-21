@@ -1,0 +1,131 @@
+package accord.regulationsimporter;
+
+import java.nio.charset.StandardCharsets;
+
+import java.nio.file.Files;
+import java.io.File;
+import java.io.IOException;
+import java.io.FileInputStream;
+import java.io.BufferedWriter;
+import java.io.ByteArrayInputStream;
+import java.util.List;
+import java.io.FileWriter;
+
+import org.dcom.core.compliancedocument.ComplianceDocument;
+import org.dcom.core.compliancedocument.deserialisers.XMLComplianceDocumentDeserialiser;
+import org.dcom.core.compliancedocument.deserialisers.JSONComplianceDocumentDeserialiser;
+import org.dcom.core.compliancedocument.serialisers.XMLComplianceDocumentSerialiser;
+import org.dcom.core.compliancedocument.serialisers.JSONComplianceDocumentSerialiser;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+
+import com.apicatalog.rdf.RdfDataset;
+import com.apicatalog.jsonld.JsonLd;
+import com.apicatalog.jsonld.document.JsonDocument;
+import com.apicatalog.rdf.io.nquad.NQuadsWriter;
+
+public class RegulationsImporter {
+
+
+	private static String ONTOLOGY_URI="https://w3id.org/lbd/aec3po/";
+
+	public static void main(String[] args) {
+		if (args.length < 1) {
+			System.out.println("Please provie filename to import");
+			System.exit(1);
+		}
+
+		System.out.println("Loading "+args[0]+"->"+args[1]);
+
+
+		String fileName = args[0];
+		String outputFilename = args[1];
+		File documentFile = new File(fileName);
+
+		ComplianceDocument document = null;
+		if (fileName.equals("NLP")) {
+			document = NLPImporter.parse("NLP.xls");
+		} else if (fileName.endsWith(".html") || fileName.endsWith(".json")) {
+
+				String cDocumentString  = "";
+				try {
+	
+					cDocumentString = Files.readString(documentFile.toPath(), StandardCharsets.UTF_8);
+				} catch (IOException e) {
+					e.printStackTrace();
+				}
+
+				if (fileName.endsWith(".html")) {
+					document = XMLComplianceDocumentDeserialiser.parseComplianceDocument(cDocumentString);
+				} else if (fileName.endsWith(".json")) {
+					document = JSONComplianceDocumentDeserialiser.parseComplianceDocument(cDocumentString);
+				}
+		} else if (fileName.endsWith(".xls")) {
+				document = ExcelComplianceDocumentDeserialiser.parseComplianceDocument(fileName);
+		} else {
+			System.out.println("Invalid File Exentsion");
+			System.exit(1);
+		}
+
+		if (outputFilename.endsWith(".html")) {
+
+			String data = XMLComplianceDocumentSerialiser.serialise(document);
+			try {
+				BufferedWriter writer = new BufferedWriter(new FileWriter(outputFilename));
+   				writer.write(data);
+   				writer.flush();
+   			} catch (Exception e){
+   				e.printStackTrace();
+   			}
+   		} else if (outputFilename.endsWith(".json")) {
+
+
+			String data = JSONComplianceDocumentSerialiser.serialise(document);
+			try {
+				BufferedWriter writer = new BufferedWriter(new FileWriter(outputFilename));
+   				writer.write(data);
+   				writer.flush();
+   			} catch (Exception e){
+   				e.printStackTrace();
+   			}
+
+
+		} else if (outputFilename.endsWith(".yaml") || outputFilename.endsWith(".nq") || outputFilename.endsWith(".jsonld") ) {
+
+			String documentName = document.getMetaDataString("dcterms:title").replaceAll("[^A-Za-z0-9]", "");
+			String data = OntologyComplianceDocumentSerialiser.serialise(document,documentName);
+			if (outputFilename.endsWith(".yaml")) {
+        		try {
+        			data = new YAMLMapper().writeValueAsString(new ObjectMapper().readTree(data));
+        		} catch (Exception e) {
+        			e.printStackTrace();
+        		}
+			}
+			if (outputFilename.endsWith(".nq")) {
+				try {
+					JsonDocument json = JsonDocument.of(new ByteArrayInputStream(data.getBytes()));
+					RdfDataset dataSet = JsonLd.toRdf(json).base(ONTOLOGY_URI+documentName+"/").get();
+					NQuadsWriter writer = new NQuadsWriter(new FileWriter(outputFilename));
+					writer.write(dataSet);
+				} catch (Exception e) {
+					e.printStackTrace();
+				}
+				return;
+			}
+			try {
+				BufferedWriter writer = new BufferedWriter(new FileWriter(outputFilename));
+   				writer.write(data);
+   				writer.flush();
+   			} catch (Exception e){
+   				e.printStackTrace();
+   			}
+
+		} else {
+			System.out.println("Invalid Output File Name");
+		}
+
+		
+	}
+}
