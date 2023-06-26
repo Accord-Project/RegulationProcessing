@@ -55,12 +55,12 @@ public class OntologyComplianceDocumentSerialiser {
        
         }
         String[] dctDef = new String[] {"hasPart","title","modified","issued","relation","subject","sector","temporal","coverage","identifier"};
-        String[] dctDefType = new String[] {null,"xsd:string","xsd:date","xsd:date","xsd:string","xsd:string","xsd:string","xsd:date","xsd:string","xsd:integer"};
+        String[] dctDefType = new String[] {null,"xsd:string","xsd:date","xsd:date","xsd:string","xsd:string","xsd:string","xsd:date","xsd:string","xsd:string"};
        
         for (int i=0; i < dctDef.length;i++) {
           if (dctDefType[i] != null ) { 
-            writer.writeName(aec3poDef[i]).beginObject();
-            writer.writeString("@id","https://w3id.org/lbd/aec3po/"+dctDef[i]);
+            writer.writeName(dctDef[i]).beginObject();
+            writer.writeString("@id","http://purl.org/dc/terms/"+dctDef[i]);
             writer.writeString("@type",dctDefType[i]);
             writer.endObject();
           } else writer.writeString(dctDef[i],"http://purl.org/dc/terms/"+dctDef[i]);

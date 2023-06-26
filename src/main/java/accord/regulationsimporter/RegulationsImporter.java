@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.FileInputStream;
 import java.io.BufferedWriter;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.io.FileWriter;
 import java.io.StringWriter;
@@ -23,6 +24,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
 import com.apicatalog.rdf.RdfDataset;
 import com.apicatalog.jsonld.JsonLd;
@@ -72,6 +74,33 @@ public class RegulationsImporter {
 				}
 		} else if (fileName.endsWith(".xls")) {
 				document = ExcelComplianceDocumentDeserialiser.parseComplianceDocument(fileName);
+		} else if (fileName.endsWith(".jsonld") || fileName.endsWith(".nq") || fileName.endsWith(".ttl") || fileName.endsWith(".yaml")) {
+			
+			String jsonData = "";
+			if (fileName.endsWith(".ttl") || fileName.endsWith(".nq")) {
+				Dataset dataset = RDFDataMgr.loadDataset(fileName);
+ 				ByteArrayOutputStream stream = new ByteArrayOutputStream();
+				RDFDataMgr.write(stream, dataset, RDFLanguages.JSONLD) ;
+				jsonData = new String(stream.toByteArray());
+			}	
+			
+			if (fileName.endsWith(".yaml") || fileName.endsWith(".jsonld")) {
+				try {
+					jsonData = Files.readString(documentFile.toPath(), StandardCharsets.UTF_8);
+				} catch (IOException e) {
+					e.printStackTrace();
+				}
+				if (fileName.endsWith(".yaml")) {
+					try {
+						ObjectMapper yamlReader = new ObjectMapper(new YAMLFactory());
+   						Object obj = yamlReader.readValue(jsonData, Object.class);
+						ObjectMapper jsonWriter = new ObjectMapper();
+    					jsonData = jsonWriter.writeValueAsString(obj);
+    				} catch (Exception e) {
+    					e.printStackTrace();
+    				}
+				}
+			} 
 		} else {
 			System.out.println("Invalid File Exentsion");
 			System.exit(1);
