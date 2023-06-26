@@ -70,21 +70,21 @@ public class ExcelComplianceDocumentDeserialiser {
 
         for (int i=0; i < ((ComplianceDocument)parent).getNoSections();i++) {
             Section s = ((ComplianceDocument)parent).getSection(i);
-            if (s.getMetaDataString("dcterms:title").equals(lookups.get(0))) {
+            if (s.getMetaDataString("dcterms:identifier").equals(lookups.get(0))) {
               located = s;
             }
         }
 
         if (located == null) {
           located=new Section(parent);
-          located.setMetaData("dcterms:title",lookups.get(0));
+          located.setMetaData("dcterms:identifier",lookups.get(0));
           ((ComplianceDocument)parent).addSection((Section)located);
         }
       } else if (parent instanceof Section) {
 
         for (int i=0; i < ((Section)parent).getNoSections();i++) {
             Section s = ((Section)parent).getSection(i);
-            if (s.getMetaDataString("dcterms:title").equals(lookups.get(0))) {
+            if (s.getMetaDataString("dcterms:identifier").equals(lookups.get(0))) {
               located = s;
             }
         }
@@ -96,7 +96,7 @@ public class ExcelComplianceDocumentDeserialiser {
           located = new Section(parent);
           ((Section)parent).addSection((Section)located);
         }
-        located.setMetaData("dcterms:title",lookups.get(0));
+        located.setMetaData("dcterms:identifier",lookups.get(0));
         System.out.println(lookups.get(0));
         
       } else {
@@ -225,7 +225,7 @@ public class ExcelComplianceDocumentDeserialiser {
            ComplianceItem item = getOrCreate(document,lookups);
            System.out.println("Embedding:"+tableKey);
            Table t = new Table(item);
-            t.setMetaData("caption",tableKey+":"+text);
+            t.setMetaData("caption",tableKey+": "+text);
             TableBody tG = new TableBody(t);
             t.setBody(tG);
             for (int j=0; j < tableData.get(tableKey).size();j++) {
@@ -259,7 +259,7 @@ public class ExcelComplianceDocumentDeserialiser {
           System.out.println("Embedding:"+imageKey);
           Figure f = new Figure(item);
           f.setImageData(imageData.get(imageKey).data);
-          f.setMetaData("caption",imageKey+":"+text);
+          f.setMetaData("caption",imageKey+": "+text);
           if (item instanceof Paragraph) {
             ((Paragraph)item).addInsert(f);
           } else {

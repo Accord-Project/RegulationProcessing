@@ -10,6 +10,8 @@ import java.io.BufferedWriter;
 import java.io.ByteArrayInputStream;
 import java.util.List;
 import java.io.FileWriter;
+import java.io.StringWriter;
+import java.io.FileOutputStream;
 
 import org.dcom.core.compliancedocument.ComplianceDocument;
 import org.dcom.core.compliancedocument.deserialisers.XMLComplianceDocumentDeserialiser;
@@ -20,11 +22,17 @@ import org.dcom.core.compliancedocument.serialisers.JSONComplianceDocumentSerial
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
 
 import com.apicatalog.rdf.RdfDataset;
 import com.apicatalog.jsonld.JsonLd;
 import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.rdf.io.nquad.NQuadsWriter;
+
+import org.apache.jena.riot.RDFDataMgr;
+import org.apache.jena.riot.RDFLanguages;
+import org.apache.jena.riot.RDFParser;
+import org.apache.jena.query.Dataset;
 
 public class RegulationsImporter {
 
@@ -92,23 +100,36 @@ public class RegulationsImporter {
    			}
 
 
-		} else if (outputFilename.endsWith(".yaml") || outputFilename.endsWith(".nq") || outputFilename.endsWith(".jsonld") ) {
+		} else if (outputFilename.endsWith(".yaml") || outputFilename.endsWith(".nq") || outputFilename.endsWith(".jsonld") || outputFilename.endsWith(".ttl") ) {
 
 			String documentName = document.getMetaDataString("dcterms:title").replaceAll("[^A-Za-z0-9]", "");
 			String data = OntologyComplianceDocumentSerialiser.serialise(document,documentName);
 			if (outputFilename.endsWith(".yaml")) {
         		try {
-        			data = new YAMLMapper().writeValueAsString(new ObjectMapper().readTree(data));
+        			YAMLMapper mapper = new YAMLMapper();
+        			mapper.configure(YAMLGenerator.Feature.SPLIT_LINES,false);
+        			mapper.configure(YAMLGenerator.Feature.MINIMIZE_QUOTES,true);
+        			data = mapper.writeValueAsString(new ObjectMapper().readTree(data));
         		} catch (Exception e) {
         			e.printStackTrace();
         		}
 			}
-			if (outputFilename.endsWith(".nq")) {
+			if (outputFilename.endsWith(".nq") || outputFilename.endsWith(".ttl")) {
 				try {
 					JsonDocument json = JsonDocument.of(new ByteArrayInputStream(data.getBytes()));
 					RdfDataset dataSet = JsonLd.toRdf(json).base(ONTOLOGY_URI+documentName+"/").get();
-					NQuadsWriter writer = new NQuadsWriter(new FileWriter(outputFilename));
-					writer.write(dataSet);
+					if (outputFilename.equals(".ttl")) {
+						String nQ;
+						StringWriter strW = new StringWriter();
+						NQuadsWriter writer = new NQuadsWriter(strW);
+						nQ=strW.toString();
+						writer.write(dataSet);
+						Dataset dataset =  RDFParser.create().source(new ByteArrayInputStream(nQ.getBytes())).lang(RDFLanguages.NQ).base(ONTOLOGY_URI).toDataset();
+						RDFDataMgr.write(new FileOutputStream(outputFilename), dataset, RDFLanguages.TTL);
+					} else {
+						NQuadsWriter writer = new NQuadsWriter(new FileWriter(outputFilename));
+						writer.write(dataSet);
+					}
 				} catch (Exception e) {
 					e.printStackTrace();
 				}
