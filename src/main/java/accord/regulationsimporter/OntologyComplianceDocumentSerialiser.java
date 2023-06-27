@@ -108,8 +108,9 @@ public class OntologyComplianceDocumentSerialiser {
             if (s.getSubItem(i) instanceof Section ) serialiseSection((Section)s.getSubItem(i),id+"/"+identifier,i+1);
             else if (s.getSubItem(i) instanceof Paragraph ) serialiseParagraph((Paragraph)s.getSubItem(i),id+"/"+identifier,i+1);
           }
+          writer.endArray();
         }
-        writer.endArray().endObject();
+        writer.endObject();
     }
   
     private static void serialiseParagraph(Paragraph p,String id,int identifier) {

@@ -173,7 +173,9 @@ public class ExcelComplianceDocumentDeserialiser {
               for (int j=0; j <= r.getLastCellNum();j++) {
                 Cell c = r.getCell(j);
                 if (c == null) continue;
-                tableData.get(imageSheet.getSheetName()).get(k).add(getString(c));
+                String tS = getString(c);
+                if (tS==null) tS="";
+                tableData.get(imageSheet.getSheetName()).get(k).add(tS);
               }
             }
           }
@@ -225,6 +227,7 @@ public class ExcelComplianceDocumentDeserialiser {
            ComplianceItem item = getOrCreate(document,lookups);
            System.out.println("Embedding:"+tableKey);
            Table t = new Table(item);
+           if (text==null) text="";
             t.setMetaData("caption",tableKey+": "+text);
             TableBody tG = new TableBody(t);
             t.setBody(tG);
@@ -259,6 +262,7 @@ public class ExcelComplianceDocumentDeserialiser {
           System.out.println("Embedding:"+imageKey);
           Figure f = new Figure(item);
           f.setImageData(imageData.get(imageKey).data);
+          if (text==null) text="";
           f.setMetaData("caption",imageKey+": "+text);
           if (item instanceof Paragraph) {
             ((Paragraph)item).addInsert(f);
@@ -274,8 +278,17 @@ public class ExcelComplianceDocumentDeserialiser {
             p.addInsert(f);
           }
         } else {
-          Paragraph item = (Paragraph) getOrCreate(document,lookups);
-          item.setBodyText(text);
+          ComplianceItem item = getOrCreate(document,lookups);
+          if (item instanceof Paragraph) {
+            Paragraph p = (Paragraph) item;
+            p.setBodyText(text);
+          } else if (item instanceof Section) {
+            Section s = (Section) item;
+            s.setMetaData("dcterms:title",text);
+          } else {
+            System.out.println("Something went wrong with parsing");
+          }
+          
         }
         
       }
