@@ -7,7 +7,6 @@ package accord.regulationsimporter;
 
 import org.dcom.core.compliancedocument.*;
 import org.dcom.core.compliancedocument.inline.*;
-import org.dcom.core.compliancedocument.utils.GuidHelper;
 import com.owlike.genson.Genson;
 import com.owlike.genson.GensonBuilder;
 import com.owlike.genson.stream.ObjectWriter;
@@ -278,7 +277,7 @@ public class OntologyComplianceDocumentSerialiser {
         }
         raseText+=" "+tag.getUnit();
      
-        writer.writeString("asText",raseText);
+        writer.writeString("asText",tag.getProperty());
         writer.endObject();
 
       } 

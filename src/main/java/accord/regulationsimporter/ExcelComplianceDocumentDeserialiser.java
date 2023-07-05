@@ -63,7 +63,7 @@ public class ExcelComplianceDocumentDeserialiser {
       } else return null;
   }
 
-  private static ComplianceItem getOrCreate(ComplianceItem parent, ArrayList<String>lookups) {
+  private static ComplianceItem getOrCreate(ComplianceItem parent, ArrayList<String>lookups, boolean title) {
       
       ComplianceItem located = null;
       if (parent instanceof ComplianceDocument) {
@@ -88,8 +88,10 @@ public class ExcelComplianceDocumentDeserialiser {
               located = s;
             }
         }
-
-        if (located == null && lookups.size()==1) {
+        if (located == null && title) {
+           located = new Section(parent);
+           ((Section)parent).addSection((Section)located);
+        }else if (located == null && lookups.size()==1) {
           located=new Paragraph(parent);
           ((Section)parent).addParagraph((Paragraph)located);
         } else if (located == null && lookups.size() > 1) {
@@ -108,7 +110,7 @@ public class ExcelComplianceDocumentDeserialiser {
         return located;
       } else {
         lookups.remove(0);
-        return getOrCreate(located,lookups);
+        return getOrCreate(located,lookups,title);
       }
   }
   
@@ -168,8 +170,8 @@ public class ExcelComplianceDocumentDeserialiser {
           tableData.put(imageSheet.getSheetName(),new ArrayList<ArrayList<String>>());
           for (int k=0; k <= imageSheet.getLastRowNum();k++) {
               Row r = imageSheet.getRow(k);
-              if (r == null) continue;
               tableData.get(imageSheet.getSheetName()).add(new ArrayList<String>());
+              if (r == null) continue;
               for (int j=0; j <= r.getLastCellNum();j++) {
                 Cell c = r.getCell(j);
                 if (c == null) continue;
@@ -221,10 +223,11 @@ public class ExcelComplianceDocumentDeserialiser {
           }
         }
         if (lookups.size()==0) continue;
+        System.out.println(lookups.get(lookups.size()-1));
         if (tableData.keySet().contains(lookups.get(lookups.size()-1))) {
            String tableKey=lookups.get(lookups.size()-1);
            lookups.remove(lookups.size()-1);
-           ComplianceItem item = getOrCreate(document,lookups);
+           ComplianceItem item = getOrCreate(document,lookups,false);
            System.out.println("Embedding:"+tableKey);
            Table t = new Table(item);
            if (text==null) text="";
@@ -258,7 +261,7 @@ public class ExcelComplianceDocumentDeserialiser {
         } else if (imageData.keySet().contains(lookups.get(lookups.size()-1))) {
           String imageKey=lookups.get(lookups.size()-1);
           lookups.remove(lookups.size()-1);
-          ComplianceItem item = getOrCreate(document,lookups);
+          ComplianceItem item = getOrCreate(document,lookups,false);
           System.out.println("Embedding:"+imageKey);
           Figure f = new Figure(item);
           f.setImageData(imageData.get(imageKey).data);
@@ -278,13 +281,13 @@ public class ExcelComplianceDocumentDeserialiser {
             p.addInsert(f);
           }
         } else {
-          ComplianceItem item = getOrCreate(document,lookups);
+          ComplianceItem item = getOrCreate(document,lookups,text.startsWith("Title:"));
           if (item instanceof Paragraph) {
             Paragraph p = (Paragraph) item;
             p.setBodyText(text);
           } else if (item instanceof Section) {
             Section s = (Section) item;
-            s.setMetaData("dcterms:title",text);
+            s.setMetaData("dcterms:title",text.replace("Title:",""));
           } else {
             System.out.println("Something went wrong with parsing");
           }
