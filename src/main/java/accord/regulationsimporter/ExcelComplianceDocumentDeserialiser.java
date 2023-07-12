@@ -13,6 +13,7 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Picture;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
+import org.dcom.core.compliancedocument.utils.TextExtractor;
 
 
 import java.util.Map;
@@ -219,7 +220,6 @@ public class ExcelComplianceDocumentDeserialiser {
         for (int z=0; z < englishRow-1;z++) {
           if (r.getCell(z) != null && getString(r.getCell(z)) != null && !getString(r.getCell(z)).equals("")) {
             lookups.add(getString(r.getCell(z)));
-            System.out.println(r.getCell(z));
           }
         }
         if (lookups.size()==0) continue;
@@ -241,7 +241,7 @@ public class ExcelComplianceDocumentDeserialiser {
                 DataCell c = new DataCell(r1);
                 r1.addCell(c);
                 Paragraph p = new Paragraph(c);
-                p.setBodyText(tableData.get(tableKey).get(j).get(k));
+                p.setInlineItems(TextExtractor.extractStructure(tableData.get(tableKey).get(j).get(k).replace("&nbsp;"," ")));
                 c.setBody(p);
               }
             }
@@ -284,7 +284,10 @@ public class ExcelComplianceDocumentDeserialiser {
           ComplianceItem item = getOrCreate(document,lookups,text.startsWith("Title:"));
           if (item instanceof Paragraph) {
             Paragraph p = (Paragraph) item;
-            p.setBodyText(text);
+            
+              p.setInlineItems(TextExtractor.extractStructure(text.replace("&nbsp;"," ")));
+             // System.out.println(text);
+            
           } else if (item instanceof Section) {
             Section s = (Section) item;
             s.setMetaData("dcterms:title",text.replace("Title:",""));

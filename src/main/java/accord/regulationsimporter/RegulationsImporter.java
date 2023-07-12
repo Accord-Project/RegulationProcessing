@@ -133,19 +133,26 @@ public class RegulationsImporter {
 
 			String documentName = document.getMetaDataString("dcterms:title").replaceAll("[^A-Za-z0-9]", "");
 			String data = OntologyComplianceDocumentSerialiser.serialise(document,documentName);
+			JsonDocument json = null;
+			try {
+				json=JsonDocument.of(new ByteArrayInputStream(data.getBytes()));
+				//json=JsonDocument.of(JsonLd.flatten(json).compactArrays().get());
+			} catch (Exception e) {
+				e.printStackTrace();
+				System.exit(1);
+			}
 			if (outputFilename.endsWith(".yaml")) {
         		try {
         			YAMLMapper mapper = new YAMLMapper();
         			mapper.configure(YAMLGenerator.Feature.SPLIT_LINES,false);
         			mapper.configure(YAMLGenerator.Feature.MINIMIZE_QUOTES,true);
-        			data = mapper.writeValueAsString(new ObjectMapper().readTree(data));
+        			data = mapper.writeValueAsString(new ObjectMapper().readTree(json.getJsonContent().get().toString()));
         		} catch (Exception e) {
         			e.printStackTrace();
         		}
 			}
 			if (outputFilename.endsWith(".nq") || outputFilename.endsWith(".ttl")) {
 				try {
-					JsonDocument json = JsonDocument.of(new ByteArrayInputStream(data.getBytes()));
 					RdfDataset dataSet = JsonLd.toRdf(json).base(ONTOLOGY_URI+documentName+"/").get();
 					if (outputFilename.equals(".ttl")) {
 						String nQ;

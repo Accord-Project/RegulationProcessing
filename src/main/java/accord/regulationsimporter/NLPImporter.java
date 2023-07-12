@@ -17,6 +17,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
+import org.dcom.core.compliancedocument.utils.TextExtractor;
+
 
 class Tag {
 	public int paragraph;
@@ -200,7 +202,7 @@ public class NLPImporter {
 
 
 	  	Paragraph p = new Paragraph(section);
-	  	p.setBodyText(paragraphs.get(i));
+	  	p.setInlineItems(TextExtractor.extractStructure(paragraphs.get(i)));
 	  	section.addParagraph(p);
 	  }
 	  return document;
