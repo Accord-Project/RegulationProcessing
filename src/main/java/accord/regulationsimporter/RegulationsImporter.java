@@ -39,7 +39,7 @@ import org.apache.jena.query.Dataset;
 public class RegulationsImporter {
 
 
-	private static String ONTOLOGY_URI="https://w3id.org/lbd/aec3po/";
+	private static String ONTOLOGY_URI="https://data.accordproject.eu/";
 
 	public static void main(String[] args) {
 		if (args.length < 1) {

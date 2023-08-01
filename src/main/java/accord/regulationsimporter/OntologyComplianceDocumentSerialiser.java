@@ -118,7 +118,7 @@ public class OntologyComplianceDocumentSerialiser {
             String actualIdent;
             if (STATIC_ID_MODE) actualIdent = identifier+"/"+i.getMetaDataString("caption").split(":")[0].replace(" ","_").replace(".","_");
             else actualIdent = identifier+"/"+"Table"+tableCount;
-            writer.writeString("$id",actualIdent);
+            writer.writeString("$id",base+actualIdent);
             writer.writeString("identifier",actualIdent);
             tableCount++;
             serialiseMetadata(i);
@@ -136,7 +136,7 @@ public class OntologyComplianceDocumentSerialiser {
 
           if (STATIC_ID_MODE) actualIdent = i.getMetaDataString("caption").split(":")[0];
           else actualIdent = "Table"+figureCount;
-          writer.writeString("$id",actualIdent);
+          writer.writeString("$id",base+actualIdent);
           writer.writeString("identifier",actualIdent);
           figureCount++;
           serialiseMetadata(i);
@@ -255,7 +255,7 @@ public class OntologyComplianceDocumentSerialiser {
       else if (i instanceof InlineString) {
         InlineString str = (InlineString) i;
         if (!singular) {
-          writer.writeString("$id",id+"."+ident);
+          writer.writeString("$id",base+id+"."+ident);
           writer.writeString("identifier",id+"."+ident);
         }
         writer.writeString("text",str.generateText());
