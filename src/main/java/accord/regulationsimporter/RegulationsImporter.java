@@ -153,7 +153,7 @@ public class RegulationsImporter {
 			}
 			if (outputFilename.endsWith(".nq") || outputFilename.endsWith(".ttl")) {
 				try {
-					RdfDataset dataSet = JsonLd.toRdf(json).base(ONTOLOGY_URI+documentName+"/").get();
+					RdfDataset dataSet = JsonLd.toRdf(json).base(ONTOLOGY_URI).get();
 					if (outputFilename.equals(".ttl")) {
 						String nQ;
 						StringWriter strW = new StringWriter();

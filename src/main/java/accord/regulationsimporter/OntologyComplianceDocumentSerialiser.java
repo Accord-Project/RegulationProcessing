@@ -42,6 +42,7 @@ public class OntologyComplianceDocumentSerialiser {
         base = document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
         writer.writeString("@base","https://data.accordproject.eu/");
         writer.writeString("@context","https://www.dcom.org.uk/context.jsonld");
+        writer.writeString("hasContext","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/");
         writer.writeString("$type","Document");
         serialiseMetadata(document);
         String identifier="";
@@ -235,21 +236,26 @@ public class OntologyComplianceDocumentSerialiser {
         } else {
           writer.writeString("$id",base+id+"."+ident+"/"+"method");
         }
-        writer.writeName("isOperationalizedBy");
-        writer.beginObject();
-        writer.writeString("$type","DeclarativeCheckMethod");
-        String raseText=":"+tag.getSanitisedProperty().replace(" ","_")+" "+tag.getComparator()+" ";
-        try {
-            NumberFormat.getInstance().parse(tag.getValue()).getClass().getName();
-            raseText+=tag.getValue();  
-        } catch (Exception e) {
-          if (tag.getValue().equalsIgnoreCase("true") || tag.getValue().equalsIgnoreCase("false")) raseText+=tag.getValue(); 
-          else raseText+="\""+tag.getValue()+"\"";  
+        if (tag.getReferences() != "") {
+            writer.writeString("references",tag.getReferences());
         }
-        raseText+=" "+tag.getUnit();
-     
-        writer.writeString("text",tag.getProperty());
-        writer.endObject();
+        if (tag.getProperty() != "") {
+          writer.writeName("isOperationalizedBy");
+          writer.beginObject();
+          writer.writeString("$type","DeclarativeCheckMethod");
+          String raseText=":"+tag.getSanitisedProperty().replace(" ","_")+" "+tag.getComparator()+" ";
+          try {
+              NumberFormat.getInstance().parse(tag.getValue()).getClass().getName();
+              raseText+=tag.getValue();  
+          } catch (Exception e) {
+            if (tag.getValue().equalsIgnoreCase("true") || tag.getValue().equalsIgnoreCase("false")) raseText+=tag.getValue(); 
+            else raseText+="\""+tag.getValue()+"\"";  
+          }
+          raseText+=" "+tag.getUnit();
+       
+          writer.writeString("text",tag.getProperty());
+          writer.endObject();
+        }
 
       } 
       else if (i instanceof InlineString) {
@@ -296,6 +302,8 @@ public class OntologyComplianceDocumentSerialiser {
           return "subject";
         case "dcterms:sector":
           return null;
+        case "dcterms:references":
+          return "references";
         default:
           System.out.println("Unknown:"+inName);
           return null;
