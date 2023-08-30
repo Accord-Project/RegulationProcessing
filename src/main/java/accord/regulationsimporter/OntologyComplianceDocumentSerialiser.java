@@ -200,7 +200,8 @@ public class OntologyComplianceDocumentSerialiser {
       LOGGER.trace("Serialising "+i);
       if (i instanceof RASEBox) {
         RASEBox box = (RASEBox) i;
-        types.add("CheckStatement");
+        if (singular) types.add("CheckStatement");
+        else types.add("InlineCheckStatement");
         if (box.getType() == RASEBox.REQUIREMENT_SECTION) types.add("Requirement");
         else if (box.getType() == RASEBox.APPLICATION_SECTION) types.add("Application");
         else if (box.getType() == RASEBox.EXCEPTION_SECTION) types.add("Exception");
@@ -224,7 +225,8 @@ public class OntologyComplianceDocumentSerialiser {
       }
       else if (i instanceof RASETag) {
         RASETag tag = (RASETag) i;
-        types.add("CheckStatement");
+        if (singular) types.add("CheckStatement");
+        else types.add("InlineCheckStatement");
         if (tag.getType() == RASETag.REQUIREMENT) types.add("Requirement");
         else if (tag.getType() == RASETag.APPLICATION) types.add("Application");
         else if (tag.getType() == RASETag.EXCEPTION) types.add("Exception");
@@ -242,7 +244,7 @@ public class OntologyComplianceDocumentSerialiser {
         if (tag.getProperty() != "") {
           writer.writeName("isOperationalizedBy");
           writer.beginObject();
-          writer.writeString("$type","DeclarativeCheckMethod");
+          writer.writeString("$type","ACCORDCheckMethod");
           String raseText=":"+tag.getSanitisedProperty().replace(" ","_")+" "+tag.getComparator()+" ";
           try {
               NumberFormat.getInstance().parse(tag.getValue()).getClass().getName();
@@ -265,7 +267,8 @@ public class OntologyComplianceDocumentSerialiser {
           writer.writeString("identifier",id+"."+ident);
         }
         writer.writeString("text",str.generateText());
-        types.add("Statement");
+        if (singular) types.add("Statement");
+        else types.add("InlineStatement");
       }
       return types;
     }
