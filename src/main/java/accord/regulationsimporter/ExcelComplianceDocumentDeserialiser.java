@@ -79,6 +79,7 @@ public class ExcelComplianceDocumentDeserialiser {
         if (located == null) {
           located=new Section(parent);
           located.setMetaData("dcterms:identifier",lookups.get(0));
+          located.setMetaData("dcterms:title","");
           ((ComplianceDocument)parent).addSection((Section)located);
         }
       } else if (parent instanceof Section) {

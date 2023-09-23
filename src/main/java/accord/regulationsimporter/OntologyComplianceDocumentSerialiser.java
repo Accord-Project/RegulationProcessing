@@ -41,7 +41,7 @@ public class OntologyComplianceDocumentSerialiser {
         writer.beginObject();
         base = document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
         writer.writeString("@base","https://data.accordproject.eu/");
-        writer.writeString("@context","https://www.dcom.org.uk/context.jsonld");
+        writer.writeString("@context","https://ci.mines-stetienne.fr/aec3po/aec3po.jsonld");
         writer.writeString("hasContext","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/");
         writer.writeString("$type","Document");
         serialiseMetadata(document);
@@ -112,6 +112,7 @@ public class OntologyComplianceDocumentSerialiser {
         LOGGER.trace("Serialising "+i);
         writer.beginObject();
         writer.writeString("$type","Container");
+        writer.writeString("$id",base+identifier+"/Container");
         writer.writeName("contains");
         writer.beginObject();
         if (i instanceof Table) {
@@ -132,7 +133,7 @@ public class OntologyComplianceDocumentSerialiser {
             writer.endArray();
             
         } else if (i instanceof Figure) {
-          writer.writeString("$type","Figure");
+          writer.writeString("$type","Image");
           String actualIdent;
 
           if (STATIC_ID_MODE) actualIdent = i.getMetaDataString("caption").split(":")[0];
@@ -179,7 +180,7 @@ public class OntologyComplianceDocumentSerialiser {
               List<String> types = serialiseInlineItem(p.getInlineItem(0),id,1,true);
 
             } else if (p.getNoInlineItems() > 1){
-              writer.writeName("hasPart").beginArray();
+              writer.writeName("hasInlinePart").beginArray();
               for (int k=0; k < p.getNoInlineItems();k++) {
                 writer.beginObject();
                 List<String> types = serialiseInlineItem(p.getInlineItem(k),id,k+1,false);
@@ -200,17 +201,16 @@ public class OntologyComplianceDocumentSerialiser {
       LOGGER.trace("Serialising "+i);
       if (i instanceof RASEBox) {
         RASEBox box = (RASEBox) i;
-        if (singular) types.add("CheckStatement");
-        else types.add("InlineCheckStatement");
-        if (box.getType() == RASEBox.REQUIREMENT_SECTION) types.add("Requirement");
-        else if (box.getType() == RASEBox.APPLICATION_SECTION) types.add("Application");
-        else if (box.getType() == RASEBox.EXCEPTION_SECTION) types.add("Exception");
-        else if (box.getType() == RASEBox.SELECTION_SECTION) types.add("Selection");
+        types.add("CheckStatement");
+        if (box.getType() == RASEBox.REQUIREMENT_SECTION) types.add("RequirementStatement");
+        else if (box.getType() == RASEBox.APPLICATION_SECTION) types.add("ApplicationStatemnet");
+        else if (box.getType() == RASEBox.EXCEPTION_SECTION) types.add("ExceptionStatement");
+        else if (box.getType() == RASEBox.SELECTION_SECTION) types.add("SelectionStatement");
         if (!singular) { 
             writer.writeString("$id",base+id+"."+ident);
             writer.writeString("identifier",id+"."+ident);
         }
-        writer.writeName("hasPart").beginArray();
+        writer.writeName("hasInlinePart").beginArray();
         for (int x=0; x < box.getNoSubItems();x++) {
           writer.beginObject();
           List<String> innerTypes = serialiseInlineItem(box.getSubItem(x),id+"."+ident,x+1,false);
@@ -225,18 +225,15 @@ public class OntologyComplianceDocumentSerialiser {
       }
       else if (i instanceof RASETag) {
         RASETag tag = (RASETag) i;
-        if (singular) types.add("CheckStatement");
-        else types.add("InlineCheckStatement");
-        if (tag.getType() == RASETag.REQUIREMENT) types.add("Requirement");
-        else if (tag.getType() == RASETag.APPLICATION) types.add("Application");
-        else if (tag.getType() == RASETag.EXCEPTION) types.add("Exception");
-        else if (tag.getType() == RASETag.SELECTION) types.add("Selection");
+        types.add("CheckStatement");
+        if (tag.getType() == RASETag.REQUIREMENT) types.add("RequirementStatement");
+        else if (tag.getType() == RASETag.APPLICATION) types.add("ApplicationStatemnet");
+        else if (tag.getType() == RASETag.EXCEPTION) types.add("ExceptionStatement");
+        else if (tag.getType() == RASETag.SELECTION) types.add("SelectionStatement");
         writer.writeString("text",tag.getBody());
         if (!singular) {
           writer.writeString("$id",base+id+"."+ident);
           writer.writeString("identifier",id+"."+ident);
-        } else {
-          writer.writeString("$id",base+id+"."+ident+"/"+"method");
         }
         if (tag.getReferences() != "") {
             writer.writeString("references",tag.getReferences());
@@ -245,6 +242,7 @@ public class OntologyComplianceDocumentSerialiser {
           writer.writeName("isOperationalizedBy");
           writer.beginObject();
           writer.writeString("$type","ACCORDCheckMethod");
+          writer.writeString("$id",base+id+"."+ident+"/"+"method");
           String raseText=":"+tag.getSanitisedProperty().replace(" ","_")+" "+tag.getComparator()+" ";
           try {
               NumberFormat.getInstance().parse(tag.getValue()).getClass().getName();
@@ -267,8 +265,7 @@ public class OntologyComplianceDocumentSerialiser {
           writer.writeString("identifier",id+"."+ident);
         }
         writer.writeString("text",str.generateText());
-        if (singular) types.add("Statement");
-        else types.add("InlineStatement");
+        types.add("Statement");
       }
       return types;
     }
