@@ -84,7 +84,7 @@ public class RegulationsImporter {
 				jsonData = new String(stream.toByteArray());
 			}	
 			
-			if (fileName.endsWith(".yaml") || fileName.endsWith(".jsonld")) {
+			if (fileName.endsWith(".yaml")) {
 				try {
 					jsonData = Files.readString(documentFile.toPath(), StandardCharsets.UTF_8);
 				} catch (IOException e) {
@@ -101,6 +101,8 @@ public class RegulationsImporter {
     				}
 				}
 			} 
+			document = OntologyComplianceDocumentDeserialiser.parseComplianceDocument(jsonData);
+
 		} else {
 			System.out.println("Invalid File Exentsion");
 			System.exit(1);

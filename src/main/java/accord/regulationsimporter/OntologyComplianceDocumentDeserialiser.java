@@ -1,0 +1,204 @@
+/*
+Copyright [2022] [Cardiff University]
+*/
+
+
+package accord.regulationsimporter;
+
+
+import org.dcom.core.compliancedocument.*;
+import com.owlike.genson.Genson;
+import com.owlike.genson.GensonBuilder;
+import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.dcom.core.compliancedocument.utils.TextExtractor;
+import org.dcom.core.compliancedocument.inline.InlineItem;
+import org.dcom.core.compliancedocument.inline.InlineString;
+import org.dcom.core.compliancedocument.inline.RASETag;
+import org.dcom.core.compliancedocument.inline.RASEBox;
+
+/**
+*A helper class that takes an JSON-LD string and produces an in memory compliance document.
+*/
+public class OntologyComplianceDocumentDeserialiser {
+
+  private static final Logger LOGGER = LoggerFactory.getLogger( OntologyComplianceDocumentDeserialiser.class );
+
+  private OntologyComplianceDocumentDeserialiser() {
+    
+  }
+  
+  public static ComplianceDocument parseComplianceDocument(String docString) {
+    try {
+      Genson genson=new GensonBuilder().create();
+      HashMap<String, Object> data = genson.deserialize(docString, HashMap.class);
+      ComplianceDocument document = new ComplianceDocument();
+      parseMetaData(document,data);
+      if (data.containsKey("hasPart")) {
+        ArrayList<Object> sections =(ArrayList<Object>)data.get("hasPart");
+        for (int i=0; i < sections.size();i++) document.addSection(parseSection((HashMap<String,Object>)sections.get(i),document));
+      }
+      LOGGER.trace("Deserialising "+document);
+      return document;
+    } catch (Exception e) {
+      e.printStackTrace();
+    }
+    return null;
+  }
+
+  private static Section parseSection(HashMap<String,Object> data, ComplianceItem _parent) {
+    Section section=new Section(_parent);
+    parseMetaData(section,data);
+    if (data.containsKey("hasPart")) {
+      ArrayList<Object> subItems =  (ArrayList<Object>)data.get("hasPart");
+      for (int i=0; i < subItems.size();i++){
+        HashMap<String,Object> subItem = (HashMap<String,Object>)subItems.get(i);
+        if (subItem.get("$type").equals("DocumentSubdivision")) section.addSection(parseSection(subItem,section));
+        else section.addParagraph(parseParagraph(subItem,section));
+      }
+    }
+    LOGGER.trace("Deserialising "+section);
+    return section;
+  }
+
+  private static Paragraph parseParagraph(HashMap<String,Object> e,ComplianceItem _parent) {
+    Paragraph paragraph=new Paragraph(_parent);
+    parseMetaData(paragraph,e);
+    List<InlineItem> inlineItems = new ArrayList<InlineItem>();
+    ArrayList<Object> types = new ArrayList<Object>();
+    if (! (e.get("$type") instanceof ArrayList))  types.add(e.get("$type"));
+    if (e.containsKey("asText")) paragraph.setInlineItems(TextExtractor.extractStructure(e.get("asText").toString()));
+    if (types.contains("CheckStatement")) {
+        String type ="";
+        if (types.contains("RequirementStatement")) type ="RequirementSection";
+        if (types.contains("ApplicationStatement")) type ="ApplicationSection";
+        if (types.contains("ExceptionStatement")) type ="ExceptionSection";
+        if (types.contains("SelectionStatement")) type ="SelectionSection";
+        paragraph.setMetaData("raseType",type); 
+    } 
+
+    if (e.containsKey("hasPart")) {
+      ArrayList<Object> parts =  (ArrayList<Object>)e.get("hasPart");
+      for (int i=0; i < parts.size();i++) {
+        HashMap<String,Object> part = (HashMap<String,Object>)parts.get(i);
+        if (part.get("$type").equals("Container")) paragraph.addInsert(parseInsert(part,paragraph));
+        else paragraph.addParagraph(parseParagraph(part,paragraph));
+      }
+    }
+    if (e.containsKey("hasInlinePart")) {
+      ArrayList<Object> inLineParts =  (ArrayList<Object>)e.get("hasInlinePart");
+      for (int i=0; i < inLineParts.size();i++) inlineItems.add(parseInlineItem((HashMap<String,Object>)inLineParts.get(i)));
+    }
+    paragraph.setInlineItems(inlineItems);
+    LOGGER.trace("Deserialising "+paragraph);
+    return paragraph;
+  }
+
+  private static InlineItem parseInlineItem(HashMap<String,Object> e){
+    ArrayList<Object> types = new ArrayList<Object>();
+    if (! (e.get("$type") instanceof ArrayList))  types.add(e.get("$type"));
+    else types = (ArrayList<Object>)e.get("$type");
+    if (e.containsKey("hasInlinePart"))
+    {
+       // is a RASE Box
+      String type ="";
+      if (types.contains("RequirementStatement")) type ="RequirementSection";
+      if (types.contains("ApplicationStatement")) type ="ApplicationSection";
+      if (types.contains("ExceptionStatement")) type ="ExceptionSection";
+      if (types.contains("SelectionStatement")) type ="SelectionSection";
+      RASEBox box = new RASEBox(type,(String)e.get("identifier"));
+      ArrayList<Object> inLineParts =  (ArrayList<Object>)e.get("hasInlinePart");
+      for (int i=0; i < inLineParts.size();i++) box.addSubItem(parseInlineItem((HashMap<String,Object>)inLineParts.get(i)));
+      return box;
+    } else if (types.contains("RequirementStatement") || types.contains("ApplicationStatement") || types.contains("ExceptionStatement") || types.contains("SelectionStatement")) {
+      String type ="";
+      if (types.contains("RequirementStatement")) type ="Requirement";
+      if (types.contains("ApplicationStatement")) type ="Application";
+      if (types.contains("ExceptionStatement")) type ="Exception";
+      if (types.contains("SelectionStatement")) type ="Selection";
+      RASETag tag  = new RASETag(type,"","", "", "", ""+e.get("identifier"), ""+e.get("asText")+" ",""+e.get("references"));
+
+      return tag;
+    } else {
+      //just text
+      InlineString string = new InlineString(""+e.get("identifier"),(String)e.get("asText")+" ");
+      return string;
+    }
+  }
+
+  private static Insert parseInsert(HashMap<String,Object> e,ComplianceItem _parent){
+      //get the actual thing not the container
+      e = (HashMap<String,Object>)e.get("contains");
+      if (e.containsKey("asText")) {
+        //its an image
+        Figure i=new Figure(_parent);
+        parseMetaData(i,e);
+        i.setImageData(e.get("asText").toString());
+        LOGGER.trace("Deserialising "+i);
+        return i;
+      } else {
+        //its a table
+        Table t=new Table(_parent);
+        parseMetaData(t,e);
+        TableBody tg = new TableBody(t);
+        t.setBody(tg);
+        if (e.containsKey("hasPart")) {
+          ArrayList<Object> listRows=(ArrayList<Object>)e.get("hasPart");
+          for (int i=0; i < listRows.size();i++) {
+            HashMap<String,Object> rowData=(HashMap<String,Object>)(listRows.get(i));
+            Row row=new Row(tg);
+            parseMetaData(row,rowData);
+            tg.addRow(row);
+            ArrayList<Object> listCells=(ArrayList<Object>)rowData.get("hasPart");
+            for (int x=0; x < listCells.size();x++) {
+              HashMap<String,Object> cellData=(HashMap<String,Object>)(listCells.get(x));
+              Cell c=new DataCell(row);
+              parseMetaData(c,cellData);
+              Paragraph p = new Paragraph(c);
+              p.setInlineItems(TextExtractor.extractStructure(""+cellData.get("asText")));
+              c.setBody(p);
+              row.addCell(c);
+            }
+          }
+        }
+        LOGGER.trace("Deserialising "+t);
+        return t;
+      }
+  }
+  private static void parseMetaData(ComplianceItem item, HashMap<String,Object> data) {
+        for (String mD:data.keySet()) {
+            switch (mD) {
+              case "identifier":
+                item.setMetaData("dcterms:identifier",""+data.get(mD));
+                break;
+              case "title":
+                item.setMetaData("dcterms:title",""+data.get(mD));
+                break;
+              case "references":
+                item.setMetaData("dcterms:references",""+data.get(mD));
+                break;
+              case "relation":
+                item.setMetaData("dcterms:relation",""+data.get(mD));
+                break;
+              case "subject":
+                item.setMetaData("dcterms:subject",""+data.get(mD));
+                break;
+              case "caption":
+                item.setMetaData("caption",""+data.get(mD));
+                break;
+              case "coverage":
+                item.setMetaData("dcterms:coverage.temporal",""+data.get(mD));
+                break;
+              case "issued":
+                item.setMetaData("dcterms:dateCreated",""+data.get(mD));
+                break;
+              case "modified":
+                item.setMetaData("dcterms:modified",""+data.get(mD));
+                break;
+            }
+        }
+  }
+}

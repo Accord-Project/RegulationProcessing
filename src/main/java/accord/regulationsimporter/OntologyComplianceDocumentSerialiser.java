@@ -18,7 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
-*A helper class that takes an in memory compliance document and produces a JSON string.
+*A helper class that takes an in memory compliance document and produces a JSON-LD string.
 */
 public class OntologyComplianceDocumentSerialiser {
 
@@ -41,7 +41,7 @@ public class OntologyComplianceDocumentSerialiser {
         writer.beginObject();
         base = document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
         writer.writeString("@base","https://data.accordproject.eu/");
-        writer.writeString("@context","https://ci.mines-stetienne.fr/aec3po/aec3po.jsonld");
+        writer.writeString("@context","https://www.dcom.org.uk/context.jsonld");
         writer.writeString("hasContext","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/");
         writer.writeString("$type","Document");
         serialiseMetadata(document);
@@ -63,14 +63,16 @@ public class OntologyComplianceDocumentSerialiser {
     private static void serialiseSection(Section s, String identifier, int newNumber) {
         LOGGER.trace("Serialising "+s);
         writer.beginObject();
-        writer.writeString("$type","DocumentSubdivision");
         if (STATIC_ID_MODE && s.hasMetaData("dcterms:identifier") && identifier.equals("")) identifier = s.getMetaDataString("dcterms:identifier");
         else if (STATIC_ID_MODE && s.hasMetaData("dcterms:identifier")) identifier = identifier + "." +s.getMetaDataString("dcterms:identifier");
         else if (identifier.equals("")) identifier = ""+newNumber;
         else identifier = identifier+"."+newNumber;
         writer.writeString("$id",base+identifier);
         writer.writeString("identifier",identifier);
-        
+        if (s.hasMetaData("raseType")) {
+          writer.writeName("$type").beginArray().writeString("DocumentSubdivision").writeString(s.getMetaDataString("raseType")).endArray();
+        } else  writer.writeString("$type","DocumentSubdivision");
+
         serialiseMetadata(s);
         if (s.getNoSubItems() > 0) {
           writer.writeName("hasPart").beginArray();
@@ -95,10 +97,10 @@ public class OntologyComplianceDocumentSerialiser {
         else identifier = identifier +"."+newNumber;
         writer.writeString("$id",base+identifier);
         writer.writeString("identifier",identifier);
-        serialiseInlineItems(p, p.getNoSubItems() == 0,identifier);
+        serialiseInlineItems(p,identifier);
 
         if (p.getNoSubItems()> 0) {
-          if (p.getNoInlineItems() < 2) writer.writeName("hasPart").beginArray();
+          writer.writeName("hasPart").beginArray();
           for (int i=0; i < p.getNoSubItems();i++) {
             if (p.getSubItem(i) instanceof Table || p.getSubItem(i) instanceof Figure) serialiseInsert((Insert)p.getSubItem(i),identifier,i+1);
             else if (p.getSubItem(i) instanceof Paragraph) serialiseParagraph((Paragraph)p.getSubItem(i),identifier,i+1);
@@ -120,8 +122,8 @@ public class OntologyComplianceDocumentSerialiser {
             String actualIdent;
             if (STATIC_ID_MODE) actualIdent = identifier+"/"+i.getMetaDataString("caption").split(":")[0].replace(" ","_").replace(".","_");
             else actualIdent = identifier+"/"+"Table"+tableCount;
-            writer.writeString("$id",base+actualIdent);
-            writer.writeString("identifier",actualIdent);
+            writer.writeString("$id",base+actualIdent.replaceAll(" ","_"));
+            writer.writeString("identifier",actualIdent.replaceAll(" ","_"));
             tableCount++;
             serialiseMetadata(i);
             Table t=(Table)i;
@@ -138,12 +140,12 @@ public class OntologyComplianceDocumentSerialiser {
 
           if (STATIC_ID_MODE) actualIdent = i.getMetaDataString("caption").split(":")[0];
           else actualIdent = "Table"+figureCount;
-          writer.writeString("$id",base+actualIdent);
-          writer.writeString("identifier",actualIdent);
+          writer.writeString("$id",base+actualIdent.replaceAll(" ","_"));
+          writer.writeString("identifier",actualIdent.replaceAll(" ","_"));
           figureCount++;
           serialiseMetadata(i);
           String imageData=((Figure)i).getImageDataString();
-          if (imageData!=null) writer.writeString("imageData",imageData);
+          if (imageData!=null) writer.writeString("asText",imageData);
         }
         writer.endObject();
         writer.endObject();
@@ -165,7 +167,7 @@ public class OntologyComplianceDocumentSerialiser {
             writer.writeString("identifier",id+"."+z+1);
             writer.writeString("$id",base+id+"."+(i+1)+"."+(z+1));
             serialiseMetadata(r.getCell(z));
-            serialiseInlineItems(r.getCell(z).getBody(),true,id+"."+i+"."+z);
+            serialiseInlineItems(r.getCell(z).getBody(),id+"."+i+"."+z);
             writer.endObject();
           }
           writer.endArray().endObject();
@@ -174,7 +176,7 @@ public class OntologyComplianceDocumentSerialiser {
         return rows+g.getNoRows();
     }
 
-    private static void serialiseInlineItems(Paragraph p,boolean endArray, String id) {
+    private static void serialiseInlineItems(Paragraph p,String id) {
        if (p.getNoInlineItems() == 1) {
               //special case if just one inline item
               List<String> types = serialiseInlineItem(p.getInlineItem(0),id,1,true);
@@ -191,7 +193,7 @@ public class OntologyComplianceDocumentSerialiser {
                   } else if (types.size()==1) writer.writeString("$type",types.get(0));
                     writer.endObject(); 
                   }
-              if (endArray) writer.endArray();
+              writer.endArray();
             }
     }
 
@@ -203,7 +205,7 @@ public class OntologyComplianceDocumentSerialiser {
         RASEBox box = (RASEBox) i;
         types.add("CheckStatement");
         if (box.getType() == RASEBox.REQUIREMENT_SECTION) types.add("RequirementStatement");
-        else if (box.getType() == RASEBox.APPLICATION_SECTION) types.add("ApplicationStatemnet");
+        else if (box.getType() == RASEBox.APPLICATION_SECTION) types.add("ApplicationStatement");
         else if (box.getType() == RASEBox.EXCEPTION_SECTION) types.add("ExceptionStatement");
         else if (box.getType() == RASEBox.SELECTION_SECTION) types.add("SelectionStatement");
         if (!singular) { 
@@ -227,10 +229,10 @@ public class OntologyComplianceDocumentSerialiser {
         RASETag tag = (RASETag) i;
         types.add("CheckStatement");
         if (tag.getType() == RASETag.REQUIREMENT) types.add("RequirementStatement");
-        else if (tag.getType() == RASETag.APPLICATION) types.add("ApplicationStatemnet");
+        else if (tag.getType() == RASETag.APPLICATION) types.add("ApplicationStatement");
         else if (tag.getType() == RASETag.EXCEPTION) types.add("ExceptionStatement");
         else if (tag.getType() == RASETag.SELECTION) types.add("SelectionStatement");
-        writer.writeString("text",tag.getBody());
+        writer.writeString("asText",tag.getBody());
         if (!singular) {
           writer.writeString("$id",base+id+"."+ident);
           writer.writeString("identifier",id+"."+ident);
@@ -253,7 +255,7 @@ public class OntologyComplianceDocumentSerialiser {
           }
           raseText+=" "+tag.getUnit();
        
-          writer.writeString("text",tag.getProperty());
+          writer.writeString("asText",tag.getProperty());
           writer.endObject();
         }
 
@@ -264,7 +266,7 @@ public class OntologyComplianceDocumentSerialiser {
           writer.writeString("$id",base+id+"."+ident);
           writer.writeString("identifier",id+"."+ident);
         }
-        writer.writeString("text",str.generateText());
+        writer.writeString("asText",str.generateText());
         types.add("Statement");
       }
       return types;
