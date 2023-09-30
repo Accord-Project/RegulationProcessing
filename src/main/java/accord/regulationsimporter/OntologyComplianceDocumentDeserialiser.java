@@ -34,7 +34,7 @@ public class OntologyComplianceDocumentDeserialiser {
   public static ComplianceDocument parseComplianceDocument(String docString) {
     try {
       Genson genson=new GensonBuilder().create();
-      HashMap<String, Object> data = genson.deserialize(docString, HashMap.class);
+      HashMap<String, Object> data = (HashMap<String, Object>)genson.deserialize(docString, HashMap.class);
       ComplianceDocument document = new ComplianceDocument();
       parseMetaData(document,data);
       if (data.containsKey("hasPart")) {
@@ -52,6 +52,17 @@ public class OntologyComplianceDocumentDeserialiser {
   private static Section parseSection(HashMap<String,Object> data, ComplianceItem _parent) {
     Section section=new Section(_parent);
     parseMetaData(section,data);
+    List<InlineItem> inlineItems = new ArrayList<InlineItem>();
+    ArrayList<Object> types = new ArrayList<Object>();
+    if (! (data.get("$type") instanceof ArrayList))  types.add(data.get("$type"));
+    else types = (ArrayList<Object>)data.get("$type");
+    String type ="";
+    if (types.contains("RequirementStatement")) type ="RequirementSection";
+    if (types.contains("ApplicationStatement")) type ="ApplicationSection";
+    if (types.contains("ExceptionStatement")) type ="ExceptionSection";
+    if (types.contains("SelectionStatement")) type ="SelectionSection";
+    section.setMetaData("raseType",type); 
+
     if (data.containsKey("hasPart")) {
       ArrayList<Object> subItems =  (ArrayList<Object>)data.get("hasPart");
       for (int i=0; i < subItems.size();i++){
@@ -70,16 +81,14 @@ public class OntologyComplianceDocumentDeserialiser {
     List<InlineItem> inlineItems = new ArrayList<InlineItem>();
     ArrayList<Object> types = new ArrayList<Object>();
     if (! (e.get("$type") instanceof ArrayList))  types.add(e.get("$type"));
+    else types = (ArrayList<Object>)e.get("$type");
     if (e.containsKey("asText")) paragraph.setInlineItems(TextExtractor.extractStructure(e.get("asText").toString()));
-    if (types.contains("CheckStatement")) {
-        String type ="";
-        if (types.contains("RequirementStatement")) type ="RequirementSection";
-        if (types.contains("ApplicationStatement")) type ="ApplicationSection";
-        if (types.contains("ExceptionStatement")) type ="ExceptionSection";
-        if (types.contains("SelectionStatement")) type ="SelectionSection";
-        paragraph.setMetaData("raseType",type); 
-    } 
-
+    String type ="";
+    if (types.contains("RequirementStatement")) type ="RequirementSection";
+    if (types.contains("ApplicationStatement")) type ="ApplicationSection";
+    if (types.contains("ExceptionStatement")) type ="ExceptionSection";
+    if (types.contains("SelectionStatement")) type ="SelectionSection";
+    paragraph.setMetaData("raseType",type); 
     if (e.containsKey("hasPart")) {
       ArrayList<Object> parts =  (ArrayList<Object>)e.get("hasPart");
       for (int i=0; i < parts.size();i++) {

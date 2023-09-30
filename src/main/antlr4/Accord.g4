@@ -1,4 +1,8 @@
-grammar accord_expression;
+grammar Accord;
+
+@header {
+    package accord.regulationsimporter;
+}
 
 /*
  * Productions from §3 (Lexical Structure)

@@ -16,6 +16,10 @@ import java.util.List;
 import java.text.NumberFormat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.TokenStream;
+import org.antlr.v4.runtime.CommonTokenStream;
 
 /**
 *A helper class that takes an in memory compliance document and produces a JSON-LD string.
@@ -70,7 +74,7 @@ public class OntologyComplianceDocumentSerialiser {
         writer.writeString("$id",base+identifier);
         writer.writeString("identifier",identifier);
         if (s.hasMetaData("raseType")) {
-          writer.writeName("$type").beginArray().writeString("DocumentSubdivision").writeString(s.getMetaDataString("raseType")).endArray();
+          writer.writeName("$type").beginArray().writeString("DocumentSubdivision").writeString(s.getMetaDataString("raseType").replace("Section","Statement")).endArray();
         } else  writer.writeString("$type","DocumentSubdivision");
 
         serialiseMetadata(s);
@@ -88,9 +92,16 @@ public class OntologyComplianceDocumentSerialiser {
     private static void serialiseParagraph(Paragraph p,String identifier, int newNumber) {
         LOGGER.trace("Serialising "+p);
         writer.beginObject();
-        if (p.getNoParagraphs()==0) writer.writeString("$type","Statement");
-        else writer.writeString("$type","ChecklistStatement");
         serialiseMetadata(p);
+        if (p.hasMetaData("raseType")) {
+          writer.writeName("$type").beginArray();
+          if (p.getNoParagraphs()==0) writer.writeString("Statement");
+          else writer.writeString("ChecklistStatement");
+          writer.writeString(p.getMetaDataString("raseType").replace("Section","Statement"));
+          writer.endArray();
+        } else if (p.getNoParagraphs()==0) writer.writeString("$type","Statement");
+        else writer.writeString("$type","ChecklistStatement");
+
         if (STATIC_ID_MODE && p.hasMetaData("dcterms:identifier") && identifier.equals("")) identifier = p.getMetaDataString("dcterms:identifier");
         else if (STATIC_ID_MODE && p.hasMetaData("dcterms:identifier")) identifier = identifier + "." +p.getMetaDataString("dcterms:identifier");
         else if (identifier.equals("")) identifier = ""+newNumber;
@@ -254,7 +265,13 @@ public class OntologyComplianceDocumentSerialiser {
             else raseText+="\""+tag.getValue()+"\"";  
           }
           raseText+=" "+tag.getUnit();
-       
+          //parse the RASE Text
+          AccordLexer lexer  = new AccordLexer(CharStreams.fromString(raseText));   
+          TokenStream tokenStream = new CommonTokenStream(lexer);
+          AccordParser parser = new AccordParser(tokenStream);
+         // ParseTree tree = parser.r(); 
+          //System.out.println(tree.toStringTree());
+
           writer.writeString("asText",tag.getProperty());
           writer.endObject();
         }
