@@ -52,8 +52,8 @@ public class OntologyComplianceDocumentSerialiser {
         writer.beginObject();
         base = document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
         writer.writeString("@base","https://data.accordproject.eu/");
-        writer.writeString("@context","https://www.dcom.org.uk/context.jsonld");
-        writer.writeString("hasContext","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/");
+        writer.writeName("@context").beginArray().writeString("https://www.dcom.org.uk/context.jsonld").beginObject();
+        writer.writeString("terms","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/").endObject().endArray();
         writer.writeString("$type","Document");
         serialiseMetadata(document);
         String identifier="";
@@ -401,7 +401,12 @@ class AccordExpressionWalker {
             parseTarget(ctx.target(1),writer,id+"/2");
           }
           if (ctx.value() != null) {
-            writer.writeString("hasValue",ctx.value().getText());
+            AccordParser.ValueContext c2 = ctx.value();
+            if (c2.NUMBER() != null )
+            {
+              writer.writeString("hasValue",c2.NUMBER().getText());
+              if (c2.unit()!=null) writer.writeString("hasUnit",c2.unit().getText().replace(":",""));
+            } else writer.writeString("hasValue",ctx.value().getText());
           }
       } else if (ctx.flOp() != null){
         AccordParser.FlOpContext flOp=ctx.flOp();
@@ -500,10 +505,12 @@ class AccordExpressionWalker {
         case "<": return "aec3po:CheckMethodComparator-lt";
         case ">=": return "aec3po:CheckMethodComparator-ge";
         case "<=": return "aec3po:CheckMethodComparator-le";
-        case "/": return "aec3po:CheckMethodComparator-div";
-        case "*": return "aec3po:CheckMethodComparator-mul";
-        case "&&": return "aec3po:CheckMethodComparator-and";
-        case "||": return "aec3po:CheckMethodComparator-or";
+        case "&&": return "aec3po:CheckMethodComparator-logicalAND";
+        case "||": return "aec3po:CheckMethodComparator-logicalOR";
+        case "+": return "aec3po:CheckMethodComparator-addition";
+        case "-": return "aec3po:CheckMethodComparator-subtraction";
+        case "/": return "aec3po:CheckMethodComparator-division";
+        case "*": return "aec3po:CheckMethodComparator-multiplication";
         default:
           System.out.println(op);
           return op;
