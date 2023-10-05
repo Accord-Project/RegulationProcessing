@@ -132,7 +132,7 @@ public class OntologyComplianceDocumentSerialiser {
         LOGGER.trace("Serialising "+i);
         writer.beginObject();
         writer.writeString("$type","Container");
-        writer.writeString("$id",base+identifier+"/Container");
+        writer.writeString("$id",base+identifier+"/Container/"+newNumber);
         writer.writeName("contains");
         writer.beginObject();
         if (i instanceof Table) {
