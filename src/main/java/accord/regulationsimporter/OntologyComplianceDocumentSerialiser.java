@@ -13,6 +13,8 @@ import com.owlike.genson.stream.ObjectWriter;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Stack;
+import java.util.HashMap;
 import java.text.NumberFormat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +22,11 @@ import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.TokenStream;
 import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.BaseErrorListener;
+import org.antlr.v4.runtime.Recognizer;
+import org.antlr.v4.runtime.RecognitionException;
+import org.antlr.v4.runtime.misc.ParseCancellationException;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
 
 /**
 *A helper class that takes an in memory compliance document and produces a JSON-LD string.
@@ -252,10 +259,6 @@ public class OntologyComplianceDocumentSerialiser {
             writer.writeString("references",tag.getReferences());
         }
         if (tag.getProperty() != "") {
-          writer.writeName("isOperationalizedBy");
-          writer.beginObject();
-          writer.writeString("$type","ACCORDCheckMethod");
-          writer.writeString("$id",base+id+"."+ident+"/"+"method");
           String raseText=":"+tag.getSanitisedProperty().replace(" ","_")+" "+tag.getComparator()+" ";
           try {
               NumberFormat.getInstance().parse(tag.getValue()).getClass().getName();
@@ -266,14 +269,22 @@ public class OntologyComplianceDocumentSerialiser {
           }
           raseText+=" "+tag.getUnit();
           //parse the RASE Text
-          AccordLexer lexer  = new AccordLexer(CharStreams.fromString(raseText));   
+          AccordLexer lexer  = new AccordLexer(CharStreams.fromString(tag.getProperty()));   
           TokenStream tokenStream = new CommonTokenStream(lexer);
           AccordParser parser = new AccordParser(tokenStream);
-         // ParseTree tree = parser.r(); 
-          //System.out.println(tree.toStringTree());
+          parser.removeErrorListeners();
+          parser.addErrorListener(new ErrorListener());
 
-          writer.writeString("asText",tag.getProperty());
-          writer.endObject();
+          try {
+            AccordParser.AccordRulesContext tree = parser.accordRules(); 
+            writer.writeName("isOperationalizedBy");
+            AccordExpressionWalker.parse(tree,writer,base+id+"."+ident+"/"+"method");
+
+          } catch (Exception e) {
+            System.out.println("Error Parsing:"+tag.getProperty());
+            System.out.println(e.getMessage());
+            e.printStackTrace();
+          }
         }
 
       } 
@@ -283,7 +294,7 @@ public class OntologyComplianceDocumentSerialiser {
           writer.writeString("$id",base+id+"."+ident);
           writer.writeString("identifier",id+"."+ident);
         }
-        writer.writeString("asText",str.generateText());
+        writer.writeString("asText",str.generateText().trim());
         types.add("Statement");
       }
       return types;
@@ -346,4 +357,156 @@ public class OntologyComplianceDocumentSerialiser {
         }
     }
 
+}
+
+
+class ErrorListener extends BaseErrorListener {
+
+   @Override
+   public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line, int charPositionInLine, String msg, RecognitionException e)
+      throws ParseCancellationException {
+         throw new ParseCancellationException("line " + line + ":" + charPositionInLine + " " + msg);
+      }
+}
+
+class AccordExpressionWalker {
+
+ 
+    public static void parse(AccordParser.AccordRulesContext ctx, ObjectWriter writer, String id) {
+        writer.beginObject();
+        if (ctx.lOp() != null) {
+            writer.writeString("$type","ACCORDCheckMethod");
+            writer.writeString("$id",id);
+            writer.writeString("hasOperator",genOperator(ctx.lOp().getText()));
+            writer.writeName("nests").beginArray();
+            parseRule(ctx.accordRule(),writer,id+"/1",false);
+            parse(ctx.accordRules(),writer,id+"/2");
+            writer.endArray();
+
+        } else parseRule(ctx.accordRule(),writer,id,true);
+        writer.endObject();
+    }
+
+    private static void parseRule(AccordParser.AccordRuleContext ctx, ObjectWriter writer, String id, boolean root) 
+    {
+      if (!root) writer.beginObject();
+      writer.writeString("$type","ACCORDCheckMethod");
+      writer.writeString("$id",id);
+      writer.writeName("hasTarget");
+      parseTarget(ctx.target(0),writer,id+"/1");
+      if (ctx.bOp() != null) {
+          writer.writeString("hasOperator",genOperator(ctx.bOp().getText()));
+          if (ctx.target(1)!=null) { 
+            writer.writeName("hasValue"); 
+            parseTarget(ctx.target(1),writer,id+"/2");
+          }
+          if (ctx.value() != null) {
+            writer.writeString("hasValue",ctx.value().getText());
+          }
+      } else if (ctx.flOp() != null){
+        AccordParser.FlOpContext flOp=ctx.flOp();
+        String operator="";
+        if (flOp.NOT() != null) operator+="!";
+        if (flOp.FORALL() != null) operator+="forall";
+        if (flOp.EXISTS() != null) operator+="exists";
+        
+        writer.writeName("nests").beginArray();
+        parse(ctx.accordRules(),writer,id+"/2");
+
+        if (flOp.accordRules() != null ) {
+          parse(flOp.accordRules(),writer,id+"/3");
+        } 
+        writer.endArray();
+
+        writer.writeString("hasOperator",genOperator(operator));
+      } else {
+        System.out.println("Something invalid in parsing");
+      }
+
+      if (!root) writer.endObject();
+    }
+
+    private static void parseTarget(AccordParser.TargetContext ctx, ObjectWriter writer, String id)
+    {
+      if (ctx.variable() != null ) {
+        writer.writeValue(ctx.variable().getText().replace(":","terms:"));
+      } else if (ctx.expression() != null ) {
+        writer.beginObject();
+        writer.writeString("$type","ACCORDCheckMethod");
+        AccordParser.ExpressionContext ct  = ctx.expression();
+
+        AccordParser.TargetNumberConstantContext tNC1  = ct.targetNumberConstant(0);
+        writer.writeName("hasTarget");
+        if (tNC1.target() != null ) parseTarget(tNC1.target(),writer,id+"/1");
+        else if(tNC1.constant() != null ) writer.writeValue(tNC1.constant().getText());
+        else if (tNC1.NUMBER() != null) writer.writeValue(tNC1.NUMBER().getText());
+       
+        AccordParser.TargetNumberConstantContext tNC2  = ct.targetNumberConstant(1);
+        writer.writeName("hasValue");       
+        if (tNC2.target() != null ) parseTarget(tNC2.target(),writer,id+"/2");
+        else if(tNC2.constant() != null ) writer.writeValue(tNC2.constant().getText());
+        else if (tNC2.NUMBER() != null) writer.writeValue(tNC2.NUMBER().getText());
+       
+        writer.writeString("hasOperator",genOperator(ct.mathOp().getText()));
+
+
+        writer.writeString("$id",id);
+        writer.endObject();
+      } else if (ctx.function() != null) {
+        writer.beginObject();
+        writer.writeString("$type","ACCORDCheckMethod");
+        writer.writeString("$id",id);
+        AccordParser.FunctionContext context = ctx.function();
+        writer.writeString("hasTarget","functions:"+context.variable().getText().replace(":",""));
+        if (context.targetOrValue() != null && context.targetOrValue().size()>=0)
+        {
+          writer.writeName("nests").beginArray();
+          int i=1; 
+          for (AccordParser.TargetOrValueContext ct: context.targetOrValue()) 
+          {
+              if (ct.target() != null) 
+              {
+                parseTarget(ct.target(),writer,id+"/"+i);
+              }
+              if (ct.value() != null)  {
+                writer.beginObject();
+                writer.writeString("$type","ACCORDCheckMethod");
+                writer.writeString("$id",id+"/"+i);
+                AccordParser.ValueContext ct2 = ct.value();
+                if (ct2.boolean_() !=  null) writer.writeString("hasValue",ct2.boolean_().getText());
+                if (ct2.stringConstant() != null) writer.writeString("hasValue",ct2.stringConstant().getText());
+                if (ct2.NUMBER() != null) writer.writeString("hasValue",ct2.NUMBER().getText());
+                if (ct2.constant() != null) writer.writeString("hasValue",ct2.constant().getText());
+                if (ct2.unit() != null) writer.writeString("hasUnit",ct2.unit().getText());
+                writer.endObject();
+              }
+              i++;
+          }
+          writer.endArray();
+        }
+
+        writer.endObject();
+      }
+    }
+
+    private static String genOperator(String op){
+      switch(op) {
+        case "==": return "aec3po:CheckMethodComparator-eq";
+        case "!=": return "aec3po:CheckMethodComparator-neq";
+        case "exists": return "aec3po:CheckMethodComparator-exists";
+        case "!exists": return "aec3po:CheckMethodComparator-notExists";
+        case "forall": return "aec3po:CheckMethodComparator-forall";
+        case ">": return "aec3po:CheckMethodComparator-gt";
+        case "<": return "aec3po:CheckMethodComparator-lt";
+        case ">=": return "aec3po:CheckMethodComparator-ge";
+        case "<=": return "aec3po:CheckMethodComparator-le";
+        case "/": return "aec3po:CheckMethodComparator-div";
+        case "*": return "aec3po:CheckMethodComparator-mul";
+        case "&&": return "aec3po:CheckMethodComparator-and";
+        case "||": return "aec3po:CheckMethodComparator-or";
+        default:
+          System.out.println(op);
+          return op;
+      }
+    }
 }
