@@ -128,8 +128,16 @@ public class OntologyComplianceDocumentDeserialiser {
       if (types.contains("ApplicationStatement")) type ="Application";
       if (types.contains("ExceptionStatement")) type ="Exception";
       if (types.contains("SelectionStatement")) type ="Selection";
-      RASETag tag  = new RASETag(type,"","", "", "", ""+e.get("identifier"), ""+e.get("asText")+" ",""+e.get("references"));
-
+      
+      RASETag tag;
+      String references;
+      if (e.containsKey("references")) references = ""+e.get("references");
+      else references ="";
+      // now parse the rule
+      if (e.containsKey("isOperationalizedBy")) {
+        String rule = parseRule((HashMap<String,Object>) e.get("isOperationalizedBy"));
+         tag = new RASETag(type,rule,"", "", "", ""+e.get("identifier"), ""+e.get("asText")+" ",references);
+      } else  tag = new RASETag(type,"","", "", "", ""+e.get("identifier"), ""+e.get("asText")+" ",references);
       return tag;
     } else {
       //just text
@@ -137,6 +145,80 @@ public class OntologyComplianceDocumentDeserialiser {
       return string;
     }
   }
+
+  private static String parseRule(HashMap<String,Object> e){
+      String operator=null;
+      if (e.containsKey("hasOperator"))  operator=genOperator(""+e.get("hasOperator"));
+      String unit = "";
+      if (e.containsKey("hasUnit")) unit = ""+e.get("hasUnit");
+      String target="";
+      if (e.containsKey("hasTarget")) {
+          if (e.get("hasTarget") instanceof HashMap) {
+            target = parseRule((HashMap<String,Object>)e.get("hasTarget"));
+          } else {
+            target = (""+e.get("hasTarget")).replace("terms:",":").replace("functions:",":");
+          }
+      }
+      String value="";
+      if (e.containsKey("hasValue")) {
+         if (e.get("hasValue") instanceof HashMap) {
+            value = parseRule((HashMap<String,Object>)e.get("hasValue"));
+          } else if (e.get("hasValue") instanceof ArrayList) {
+             ArrayList<Object> params = (ArrayList<Object>) e.get("hasValue");
+            if (operator==null) {
+              //function
+              String rule = target + "(";
+              boolean first = true;
+              for (Object p: params) {
+                  if (!first) rule+=",";
+                  rule +=parseRule((HashMap<String,Object>)p);
+                  if (first) first = false;
+              }
+              rule+=")";
+              return rule;
+            } else {
+              // first order login operation
+              String rule = target + " " + operator; 
+              if (params.size() > 1) {
+                rule +="("+parseRule((HashMap<String,Object>)params.get(0))+")";
+              }
+              rule += " =>("+parseRule((HashMap<String,Object>)params.get(0))+")";
+              return rule;
+            }
+          } else {
+            value = (""+e.get("hasValue")).replace("terms:",":");
+          }
+      }
+      String rule;
+      rule = target +" " +operator +" " +" "+value;
+      if (!unit.equals("")) rule +=":"+unit;
+      return rule;
+  }
+
+  private static String genOperator(String op){
+      switch(op) {
+        case "aec3po:CheckMethodComparator-eq": return "==";
+        case "aec3po:CheckMethodComparator-neq": return "!=";
+        case "aec3po:CheckMethodComparator-exists": return "exists";
+        case "aec3po:CheckMethodComparator-notExists": return "not exists";
+        case "aec3po:CheckMethodComparator-forall": return "forall";
+        case "aec3po:CheckMethodComparator-gt": return ">";
+        case "aec3po:CheckMethodComparator-lt": return "<";
+        case "aec3po:CheckMethodComparator-ge": return ">=";
+        case "aec3po:CheckMethodComparator-le": return "<=";
+        case "aec3po:CheckMethodComparator-logicalAND": return "&&";
+        case "aec3po:CheckMethodComparator-logicalOR": return "||";                 
+        case "aec3po:CheckMethodComparator-addition": return "+";    
+        case "aec3po:CheckMethodComparator-subtraction": return "-";    
+        case "aec3po:CheckMethodComparator-division": return "/";    
+        case "aec3po:CheckMethodComparator-multiplication": return "*";    
+
+        default:
+          System.out.println(op);
+          return op;
+      }
+
+    }
 
   private static Insert parseInsert(HashMap<String,Object> e,ComplianceItem _parent){
       //get the actual thing not the container

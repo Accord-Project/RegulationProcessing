@@ -378,11 +378,10 @@ class AccordExpressionWalker {
             writer.writeString("$type","ACCORDCheckMethod");
             writer.writeString("$id",id);
             writer.writeString("hasOperator",genOperator(ctx.lOp().getText()));
-            writer.writeName("nests").beginArray();
+            writer.writeName("hasTarget");
             parseRule(ctx.accordRule(),writer,id+"/1",false);
+            writer.writeName("hasValue");
             parse(ctx.accordRules(),writer,id+"/2");
-            writer.endArray();
-
         } else parseRule(ctx.accordRule(),writer,id,true);
         writer.endObject();
     }
@@ -415,7 +414,7 @@ class AccordExpressionWalker {
         if (flOp.FORALL() != null) operator+="forall";
         if (flOp.EXISTS() != null) operator+="exists";
         
-        writer.writeName("nests").beginArray();
+        writer.writeName("hasValue").beginArray();
         parse(ctx.accordRules(),writer,id+"/2");
 
         if (flOp.accordRules() != null ) {
@@ -465,7 +464,7 @@ class AccordExpressionWalker {
         writer.writeString("hasTarget","functions:"+context.variable().getText().replace(":",""));
         if (context.targetOrValue() != null && context.targetOrValue().size()>=0)
         {
-          writer.writeName("nests").beginArray();
+          writer.writeName("hasValue").beginArray();
           int i=1; 
           for (AccordParser.TargetOrValueContext ct: context.targetOrValue()) 
           {
