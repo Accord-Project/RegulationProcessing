@@ -131,19 +131,19 @@ public class RegulationsImporter {
    			}
 
 
-		} else if (outputFilename.endsWith(".yaml") || outputFilename.endsWith(".nq") || outputFilename.endsWith(".jsonld") || outputFilename.endsWith(".ttl") ) {
+		} else if (outputFilename.endsWith(".yaml") || outputFilename.endsWith(".yaml-flat") ||outputFilename.endsWith(".nq") || outputFilename.endsWith(".jsonld") || outputFilename.endsWith(".ttl") ) {
 
 			String documentName = document.getMetaDataString("dcterms:title").replaceAll("[^A-Za-z0-9]", "");
 			String data = OntologyComplianceDocumentSerialiser.serialise(document,documentName);
 			JsonDocument json = null;
 			try {
 				json=JsonDocument.of(new ByteArrayInputStream(data.getBytes()));
-				//json=JsonDocument.of(JsonLd.flatten(json).compactArrays().get());
+				if (outputFilename.endsWith(".yaml-flat")) json=JsonDocument.of(JsonLd.flatten(json).compactArrays().get());
 			} catch (Exception e) {
 				e.printStackTrace();
 				System.exit(1);
 			}
-			if (outputFilename.endsWith(".yaml")) {
+			if (outputFilename.endsWith(".yaml") || outputFilename.endsWith(".yaml-flat")) {
         		try {
         			YAMLMapper mapper = new YAMLMapper();
         			mapper.configure(YAMLGenerator.Feature.SPLIT_LINES,false);

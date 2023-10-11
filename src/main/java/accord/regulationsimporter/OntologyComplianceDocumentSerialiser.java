@@ -52,7 +52,7 @@ public class OntologyComplianceDocumentSerialiser {
         writer.beginObject();
         base = document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
         writer.writeString("@base","https://data.accordproject.eu/");
-        writer.writeName("@context").beginArray().writeString("https://www.dcom.org.uk/context.jsonld").beginObject();
+        writer.writeName("@context").beginArray().writeString("https://ci.mines-stetienne.fr/aec3po/aec3po.jsonld").beginObject();
         writer.writeString("terms","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/").endObject().endArray();
         writer.writeString("$type","Document");
         serialiseMetadata(document);
@@ -404,7 +404,7 @@ class AccordExpressionWalker {
             if (c2.NUMBER() != null )
             {
               writer.writeString("hasValue",c2.NUMBER().getText());
-              if (c2.unit()!=null) writer.writeString("hasUnit",c2.unit().getText().replace(":",""));
+              if (c2.unit()!=null) writer.writeString("hasUnit",c2.unit().getText().replace("units:",":"));
             } else writer.writeString("hasValue",ctx.value().getText());
           }
       } else if (ctx.flOp() != null){

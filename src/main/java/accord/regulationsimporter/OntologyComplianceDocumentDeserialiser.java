@@ -135,7 +135,7 @@ public class OntologyComplianceDocumentDeserialiser {
       else references ="";
       // now parse the rule
       if (e.containsKey("isOperationalizedBy")) {
-        String rule = parseRule((HashMap<String,Object>) e.get("isOperationalizedBy"));
+        String rule = parseRule((HashMap<String,Object>) e.get("isOperationalizedBy")); 
          tag = new RASETag(type,rule,"", "", "", ""+e.get("identifier"), ""+e.get("asText")+" ",references);
       } else  tag = new RASETag(type,"","", "", "", ""+e.get("identifier"), ""+e.get("asText")+" ",references);
       return tag;
@@ -150,7 +150,7 @@ public class OntologyComplianceDocumentDeserialiser {
       String operator=null;
       if (e.containsKey("hasOperator"))  operator=genOperator(""+e.get("hasOperator"));
       String unit = "";
-      if (e.containsKey("hasUnit")) unit = ""+e.get("hasUnit");
+      if (e.containsKey("hasUnit")) unit = "units:"+e.get("hasUnit");
       String target="";
       if (e.containsKey("hasTarget")) {
           if (e.get("hasTarget") instanceof HashMap) {
