@@ -371,6 +371,9 @@ class ErrorListener extends BaseErrorListener {
 
 class AccordExpressionWalker {
 
+    public static int VARIABLE = 1;
+    public static int OTHER = 0;
+    public static int NUMERIC = 2;
  
     public static void parse(AccordParser.AccordRulesContext ctx, ObjectWriter writer, String id) {
         writer.beginObject();
@@ -389,25 +392,39 @@ class AccordExpressionWalker {
     private static void parseRule(AccordParser.AccordRuleContext ctx, ObjectWriter writer, String id, boolean root) 
     {
       if (!root) writer.beginObject();
-      writer.writeString("$type","ACCORDCheckMethod");
       writer.writeString("$id",id);
       writer.writeName("hasTarget");
       parseTarget(ctx.target(0),writer,id+"/1");
       if (ctx.bOp() != null) {
           writer.writeString("hasOperator",genOperator(ctx.bOp().getText()));
           if (ctx.target(1)!=null) { 
+            
             writer.writeName("hasValue"); 
-            parseTarget(ctx.target(1),writer,id+"/2");
+            int retVal = parseTarget(ctx.target(1),writer,id+"/2");
+            if (retVal== VARIABLE) writer.writeString("$type","CategoryCheckMethod");
+            if (retVal== NUMERIC) writer.writeString("$type","NumericalCheckMethod");
+            else writer.writeString("$type","ACCORDCheckMethod");
           }
           if (ctx.value() != null) {
             AccordParser.ValueContext c2 = ctx.value();
             if (c2.NUMBER() != null )
             {
+              writer.writeString("$type","NumericalCheckMethod");
               writer.writeString("hasValue",c2.NUMBER().getText());
               if (c2.unit()!=null) writer.writeString("hasUnit",c2.unit().getText().replace("units:",":"));
-            } else writer.writeString("hasValue",ctx.value().getText());
+            } else if (c2.boolean_() != null ) {
+              writer.writeString("$type","BooleanCheckMethod");
+              writer.writeString("hasValue",ctx.value().getText());
+            } else if (c2.stringConstant() != null ) { 
+              writer.writeString("$type","CategoryCheckMethod");
+              writer.writeString("hasValue",ctx.value().getText());
+            } else if (c2.constant() != null ) { 
+              writer.writeString("$type","NumericalCheckMethod");
+              writer.writeString("hasValue",ctx.value().getText());
+            }
           }
       } else if (ctx.flOp() != null){
+        writer.writeString("$type","ACCORDCheckMethod");
         AccordParser.FlOpContext flOp=ctx.flOp();
         String operator="";
         if (flOp.NOT() != null) operator+="!";
@@ -430,10 +447,11 @@ class AccordExpressionWalker {
       if (!root) writer.endObject();
     }
 
-    private static void parseTarget(AccordParser.TargetContext ctx, ObjectWriter writer, String id)
+    private static int parseTarget(AccordParser.TargetContext ctx, ObjectWriter writer, String id)
     {
       if (ctx.variable() != null ) {
         writer.writeValue(ctx.variable().getText().replace(":","terms:"));
+        return VARIABLE;
       } else if (ctx.expression() != null ) {
         writer.beginObject();
         writer.writeString("$type","ACCORDCheckMethod");
@@ -456,12 +474,13 @@ class AccordExpressionWalker {
 
         writer.writeString("$id",id);
         writer.endObject();
+        return NUMERIC;
       } else if (ctx.function() != null) {
         writer.beginObject();
-        writer.writeString("$type","ACCORDCheckMethod");
+        writer.writeString("$type","FunctionCheckMethod");
         writer.writeString("$id",id);
         AccordParser.FunctionContext context = ctx.function();
-        writer.writeString("hasTarget","functions:"+context.variable().getText().replace(":",""));
+        writer.writeString("executes","functions:"+context.variable().getText().replace(":",""));
         if (context.targetOrValue() != null && context.targetOrValue().size()>=0)
         {
           writer.writeName("hasValue").beginArray();
@@ -490,7 +509,9 @@ class AccordExpressionWalker {
         }
 
         writer.endObject();
+        return OTHER;
       }
+      return OTHER;
     }
 
     private static String genOperator(String op){

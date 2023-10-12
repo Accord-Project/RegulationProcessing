@@ -13,6 +13,7 @@ import java.util.List;
 import java.io.FileWriter;
 import java.io.StringWriter;
 import java.io.FileOutputStream;
+import java.net.URL;
 
 import org.dcom.core.compliancedocument.ComplianceDocument;
 import org.dcom.core.compliancedocument.deserialisers.XMLComplianceDocumentDeserialiser;
@@ -138,7 +139,10 @@ public class RegulationsImporter {
 			JsonDocument json = null;
 			try {
 				json=JsonDocument.of(new ByteArrayInputStream(data.getBytes()));
-				if (outputFilename.endsWith(".yaml-flat")) json=JsonDocument.of(JsonLd.flatten(json).compactArrays().get());
+				if (outputFilename.endsWith(".yaml-flat")) {
+					json=JsonDocument.of(JsonLd.flatten(json).get());
+					json=JsonDocument.of(JsonLd.compact(json,JsonDocument.of(new URL("https://ci.mines-stetienne.fr/aec3po/aec3po.jsonld").openStream())).get());
+				}
 			} catch (Exception e) {
 				e.printStackTrace();
 				System.exit(1);
