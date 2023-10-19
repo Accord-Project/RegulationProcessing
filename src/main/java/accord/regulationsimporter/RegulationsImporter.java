@@ -32,8 +32,11 @@ import com.apicatalog.jsonld.JsonLd;
 import com.apicatalog.jsonld.document.JsonDocument;
 import com.apicatalog.rdf.io.nquad.NQuadsWriter;
 
+import org.apache.jena.riot.RDFWriter;
 import org.apache.jena.riot.RDFDataMgr;
+import org.apache.jena.riot.RDFFormat;
 import org.apache.jena.riot.RDFLanguages;
+import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFParser;
 import org.apache.jena.query.Dataset;
 
@@ -109,6 +112,9 @@ public class RegulationsImporter {
 			System.exit(1);
 		}
 
+		document.setMetaData("dcterms:coverageSpatial",fileName.substring(0,2));
+
+
 		if (outputFilename.endsWith(".html")) {
 
 			String data = XMLComplianceDocumentSerialiser.serialise(document);
@@ -164,13 +170,17 @@ public class RegulationsImporter {
 						String nQ;
 						StringWriter strW = new StringWriter();
 						NQuadsWriter writer = new NQuadsWriter(strW);
-						nQ=strW.toString();
 						writer.write(dataSet);
+						nQ=strW.toString();
 						Dataset dataset =  RDFParser.create().source(new ByteArrayInputStream(nQ.getBytes())).lang(RDFLanguages.NQ).base(ONTOLOGY_URI).toDataset();
-						RDFDataMgr.write(new FileOutputStream(outputFilename), dataset, RDFLanguages.TTL);
+						RDFWriter rdfWriter = RDFWriter.create().source(dataset).lang(Lang.TTL).build();
+						FileOutputStream output = new FileOutputStream(outputFilename);
+						rdfWriter.output(output);
+						return;
 					} else {
 						NQuadsWriter writer = new NQuadsWriter(new FileWriter(outputFilename));
 						writer.write(dataSet);
+						return;
 					}
 				} catch (Exception e) {
 					e.printStackTrace();

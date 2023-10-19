@@ -148,23 +148,28 @@ public class OntologyComplianceDocumentDeserialiser {
 
   private static String parseRule(HashMap<String,Object> e){
       String operator=null;
-      if (e.containsKey("hasOperator"))  operator=genOperator(""+e.get("hasOperator"));
+      if (e.containsKey("hasComparator"))  operator=genOperator(""+e.get("hasComparator"));
       String unit = "";
       if (e.containsKey("hasUnit")) unit = "units:"+e.get("hasUnit");
       String target="";
       if (e.containsKey("hasTarget")) {
           if (e.get("hasTarget") instanceof HashMap) {
-            target = parseRule((HashMap<String,Object>)e.get("hasTarget"));
+            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasTarget");
+            if ((inner.get("$type")).equals("$id")) target = (""+inner.get("$id")).replace("terms:",":");
+            else target = parseRule(inner);
           } else {
             target = (""+e.get("hasTarget")).replace("terms:",":").replace("functions:",":");
+            System.out.println(target);
           }
       }
       String value="";
       if (e.containsKey("hasValue")) {
          if (e.get("hasValue") instanceof HashMap) {
-            value = parseRule((HashMap<String,Object>)e.get("hasValue"));
-          } else if (e.get("hasValue") instanceof ArrayList) {
-             ArrayList<Object> params = (ArrayList<Object>) e.get("hasValue");
+            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasValue");
+            if ((inner.get("$type")).equals("$id")) value = (""+inner.get("$id")).replace("terms:",":");
+            else value = parseRule(inner);
+          } else if (e.get("hasValue") instanceof ArrayList) { 
+            ArrayList<Object> params = (ArrayList<Object>) e.get("hasValue");
             if (operator==null) {
               //function
               String rule = target + "(";
@@ -192,26 +197,27 @@ public class OntologyComplianceDocumentDeserialiser {
       String rule;
       rule = target +" " +operator +" " +" "+value;
       if (!unit.equals("")) rule +=":"+unit;
+      //System.out.println(target);
       return rule;
   }
 
   private static String genOperator(String op){
       switch(op) {
-        case "aec3po:CheckMethodComparator-eq": return "==";
-        case "aec3po:CheckMethodComparator-neq": return "!=";
-        case "aec3po:CheckMethodComparator-exists": return "exists";
-        case "aec3po:CheckMethodComparator-notExists": return "not exists";
-        case "aec3po:CheckMethodComparator-forall": return "forall";
-        case "aec3po:CheckMethodComparator-gt": return ">";
-        case "aec3po:CheckMethodComparator-lt": return "<";
-        case "aec3po:CheckMethodComparator-ge": return ">=";
-        case "aec3po:CheckMethodComparator-le": return "<=";
-        case "aec3po:CheckMethodComparator-logicalAND": return "&&";
-        case "aec3po:CheckMethodComparator-logicalOR": return "||";                 
-        case "aec3po:CheckMethodComparator-addition": return "+";    
-        case "aec3po:CheckMethodComparator-subtraction": return "-";    
-        case "aec3po:CheckMethodComparator-division": return "/";    
-        case "aec3po:CheckMethodComparator-multiplication": return "*";    
+        case "CheckMethodComparator-eq": return "==";
+        case "CheckMethodComparator-neq": return "!=";
+        case "CheckMethodComparator-exists": return "exists";
+        case "CheckMethodComparator-notExists": return "not exists";
+        case "CheckMethodComparator-forall": return "forall";
+        case "CheckMethodComparator-gt": return ">";
+        case "CheckMethodComparator-lt": return "<";
+        case "CheckMethodComparator-ge": return ">=";
+        case "CheckMethodComparator-le": return "<=";
+        case "CheckMethodComparator-logicalAND": return "&&";
+        case "CheckMethodComparator-logicalOR": return "||";                 
+        case "CheckMethodComparator-addition": return "+";    
+        case "CheckMethodComparator-subtraction": return "-";    
+        case "CheckMethodComparator-division": return "/";    
+        case "CheckMethodComparator-multiplication": return "*";    
 
         default:
           System.out.println(op);
