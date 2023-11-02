@@ -350,9 +350,13 @@ public class OntologyComplianceDocumentSerialiser {
           if (i.isListMetadata(mDName)){
             writer.writeName(newName).beginArray();
             ArrayList<String> data=i.getMetaDataList(mDName);
-            for (String d:data) writer.writeString(d);
+            for (String d:data) {
+              if (d.equals("")) continue;
+              writer.writeString(d);
+            }
             writer.endArray();
           }else {
+            if (i.getMetaDataString(mDName).equals("")) return;
             writer.writeString(newName,i.getMetaDataString(mDName));
           }
         }
