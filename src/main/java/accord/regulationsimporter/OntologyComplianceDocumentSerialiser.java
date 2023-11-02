@@ -503,7 +503,7 @@ class AccordExpressionWalker {
               if (ct.target() != null) 
               {
                 String tId = id+"."+i;
-                parseTarget(ct.target(),writer,tId.substring(tId.lastIndexOf("/")+1));
+                parseTarget(ct.target(),writer,tId);
               }
               if (ct.value() != null)  {
                 writer.beginObject();
