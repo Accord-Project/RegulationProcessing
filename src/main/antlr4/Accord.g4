@@ -14,7 +14,7 @@ lOp: AND | OR;
 mathOp: PLUS | MINUS | DIVIDE | TIMES;
 
 // language building blocks
-variable: COLON STRING;
+variable: COLON IDENT;
 stringConstant: QUOTE STRING QUOTE;
 boolean: TRUE | FALSE;
 value: boolean | stringConstant | NUMBER unit? | constant;
@@ -79,4 +79,5 @@ FALSE: ('f'|'F')('a'|'A')('l'|'L')('s'|'S')('e'|'E');
 PI: ('p'|'P')('i'|'I');
 FORALL: ('f'|'F')('o'|'O')('r'|'R')('a'|'A')('l'|'L')('l'|'L');
 EXISTS: ('e'|'E')('x'|'X')('i'|'I')('s'|'S')('t'|'T')('s'|'S');
-STRING: ([a-z] | [A-Z] | '_')+;
+IDENT: ([a-z] | [A-Z] | '_') ([a-z] | [A-Z] | [0-9] | '_')*;
+STRING: '"' ~["]* '"';

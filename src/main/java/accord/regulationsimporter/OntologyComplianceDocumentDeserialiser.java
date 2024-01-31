@@ -205,19 +205,19 @@ public class OntologyComplianceDocumentDeserialiser {
       switch(op) {
         case "CheckMethodComparator-eq": return "==";
         case "CheckMethodComparator-neq": return "!=";
-        case "CheckMethodComparator-exists": return "exists";
-        case "CheckMethodComparator-notExists": return "not exists";
-        case "CheckMethodComparator-forall": return "forall";
+        case "CheckMethodOperator-exists": return "exists";
+        case "CheckMethodOperator-notExists": return "not exists";
+        case "CheckMethodOperator-forall": return "forall";
         case "CheckMethodComparator-gt": return ">";
         case "CheckMethodComparator-lt": return "<";
         case "CheckMethodComparator-ge": return ">=";
         case "CheckMethodComparator-le": return "<=";
         case "CheckMethodComparator-logicalAND": return "&&";
         case "CheckMethodComparator-logicalOR": return "||";                 
-        case "CheckMethodComparator-addition": return "+";    
-        case "CheckMethodComparator-subtraction": return "-";    
-        case "CheckMethodComparator-division": return "/";    
-        case "CheckMethodComparator-multiplication": return "*";    
+        case "CheckMethodOperator-addition": return "+";    
+        case "CheckMethodOperator-subtraction": return "-";    
+        case "CheckMethodOperator-division": return "/";    
+        case "CheckMethodOperator-multiplication": return "*";    
 
         default:
           System.out.println(op);

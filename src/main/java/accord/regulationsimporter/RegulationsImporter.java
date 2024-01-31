@@ -14,6 +14,7 @@ import java.io.FileWriter;
 import java.io.StringWriter;
 import java.io.FileOutputStream;
 import java.net.URL;
+import java.util.Arrays;
 
 import org.dcom.core.compliancedocument.ComplianceDocument;
 import org.dcom.core.compliancedocument.deserialisers.XMLComplianceDocumentDeserialiser;
@@ -52,8 +53,9 @@ public class RegulationsImporter {
 		}
 
 		System.out.println("Loading "+args[0]+"->"+args[1]);
-
-
+		String[] flags;
+		if (args.length > 2) flags = Arrays.copyOfRange(args, 2, args.length);   
+		else flags = new String[0];
 		String fileName = args[0];
 		String outputFilename = args[1];
 		File documentFile = new File(fileName);
@@ -141,7 +143,7 @@ public class RegulationsImporter {
 		} else if (outputFilename.endsWith(".yaml") || outputFilename.endsWith(".yaml-flat") ||outputFilename.endsWith(".nq") || outputFilename.endsWith(".jsonld") || outputFilename.endsWith(".ttl") ) {
 
 			String documentName = document.getMetaDataString("dcterms:title").replaceAll("[^A-Za-z0-9]", "");
-			String data = OntologyComplianceDocumentSerialiser.serialise(document,documentName);
+			String data = OntologyComplianceDocumentSerialiser.serialise(document,documentName,Arrays.asList(flags).contains("simpleRules"),Arrays.asList(flags).contains("flatten"));
 			JsonDocument json = null;
 			try {
 				json=JsonDocument.of(new ByteArrayInputStream(data.getBytes()));

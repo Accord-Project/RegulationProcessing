@@ -39,13 +39,21 @@ public class OntologyComplianceDocumentSerialiser {
     private static int figureCount=1;
     private static int tableCount=1;
     private static String base ="";
+    private static boolean _flatten;
+    private static boolean _simpleRules;
 
     private OntologyComplianceDocumentSerialiser() {
       
     }
 
-    public static String serialise(ComplianceDocument document,String ontologyURI) {
+    // simple rules means we output the text of the rule not the nested structure
+    // flat means we eliminate all nesting apart from those executable
+    public static String serialise(ComplianceDocument document,String ontologyURI, boolean simpleRules, boolean flatten) {
         LOGGER.trace("Serialising "+document);
+        if (flatten) System.out.println("Flattening");
+        if (simpleRules) System.out.println("With Simple Rules");
+        _flatten = flatten;
+        _simpleRules = simpleRules;
         Genson genson=new GensonBuilder().create();
         ByteArrayOutputStream outputStream=new ByteArrayOutputStream();
         writer=genson.createWriter(outputStream);
@@ -279,7 +287,14 @@ public class OntologyComplianceDocumentSerialiser {
           try {
             AccordParser.AccordRulesContext tree = parser.accordRules(); 
             writer.writeName("isOperationalizedBy");
-            AccordExpressionWalker.parse(tree,writer,base+id+"."+ident+"_"+"method");
+            if (!_simpleRules) AccordExpressionWalker.parse(tree,writer,base+id+"."+ident+"_"+"method");
+            else {
+              writer.beginObject();
+              writer.writeString("$type","DeclarativeCheckMethod");
+              writer.writeString("$id",base+id+"."+ident+"_"+"method");
+              writer.writeString("asText",tag.getProperty());
+              writer.endObject();
+            }
 
           } catch (Exception e) {
             System.out.println("Error Parsing:"+tag.getProperty());
@@ -546,19 +561,19 @@ class AccordExpressionWalker {
       switch(op) {
         case "==": return "CheckMethodComparator-eq";
         case "!=": return "CheckMethodComparator-neq";
-        case "exists": return "CheckMethodComparator-exists";
-        case "!exists": return "CheckMethodComparator-notExists";
-        case "forall": return "CheckMethodComparator-forall";
+        case "exists": return "CheckMethodOperator-exists";
+        case "!exists": return "CheckMethodOperator-notExists";
+        case "forall": return "CheckMethodOperator-forall";
         case ">": return "CheckMethodComparator-gt";
         case "<": return "CheckMethodComparator-lt";
         case ">=": return "CheckMethodComparator-ge";
         case "<=": return "CheckMethodComparator-le";
         case "&&": return "CheckMethodComparator-logicalAND";
         case "||": return "CheckMethodComparator-logicalOR";
-        case "+": return "CheckMethodComparator-addition";
-        case "-": return "CheckMethodComparator-subtraction";
-        case "/": return "CheckMethodComparator-division";
-        case "*": return "CheckMethodComparator-multiplication";
+        case "+": return "CheckMethodOperator-addition";
+        case "-": return "CheckMethodOperator-subtraction";
+        case "/": return "CheckMethodOperator-division";
+        case "*": return "CheckMethodOperator-multiplication";
         default:
           System.out.println(op);
           return op;
