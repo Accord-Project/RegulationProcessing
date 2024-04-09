@@ -226,7 +226,6 @@ public class OntologyComplianceDocumentSerialiser {
 
     private static List<String> serialiseInlineItem(InlineItem i, String id, int ident, boolean singular) {
       List<String> types = new ArrayList<String>();
-
       LOGGER.trace("Serialising "+i);
       if (i instanceof RASEBox) {
         RASEBox box = (RASEBox) i;
@@ -268,7 +267,8 @@ public class OntologyComplianceDocumentSerialiser {
             writer.writeString("references",tag.getReferences());
         }
         if (tag.getProperty() != "") {
-          String raseText=":"+tag.getSanitisedProperty().replace(" ","_")+" "+tag.getComparator()+" ";
+          String raseText=":"+tag.getSanitisedProperty().replace(" ","_").replace("(","_").replace(")","_").replace("-","_").replace(",","").replace("+","").replace("/","_").replace(".","_")+" "+tag.getComparator()+" ";
+         
           try {
               NumberFormat.getInstance().parse(tag.getValue()).getClass().getName();
               raseText+=tag.getValue();  
@@ -277,30 +277,23 @@ public class OntologyComplianceDocumentSerialiser {
             else raseText+="\""+tag.getValue()+"\"";  
           }
           raseText+=" "+tag.getUnit();
-          //parse the RASE Text
-          AccordLexer lexer  = new AccordLexer(CharStreams.fromString(tag.getProperty()));   
-          TokenStream tokenStream = new CommonTokenStream(lexer);
-          AccordParser parser = new AccordParser(tokenStream);
-          parser.removeErrorListeners();
-          parser.addErrorListener(new ErrorListener());
+         
+    
+          AccordParser.AccordRulesContext tree = null;
+          tree = getTree(tag.getProperty());
+          if (tree==null)  tree = getTree(raseText);
 
-          try {
-            AccordParser.AccordRulesContext tree = parser.accordRules(); 
-            writer.writeName("isOperationalizedBy");
-            if (!_simpleRules) AccordExpressionWalker.parse(tree,writer,base+id+"."+ident+"_"+"method");
-            else {
-              writer.beginObject();
-              writer.writeString("$type","DeclarativeCheckMethod");
-              writer.writeString("$id",base+id+"."+ident+"_"+"method");
-              writer.writeString("asText",tag.getProperty());
-              writer.endObject();
-            }
-
-          } catch (Exception e) {
-            System.out.println("Error Parsing:"+tag.getProperty());
-            System.out.println(e.getMessage());
-            e.printStackTrace();
+          writer.writeName("isOperationalizedBy");
+          if (!_simpleRules) AccordExpressionWalker.parse(tree,writer,base+id+"."+ident+"_"+"method");
+          else {
+            writer.beginObject();
+            writer.writeString("$type","DeclarativeCheckMethod");
+            writer.writeString("$id",base+id+"."+ident+"_"+"method");
+            writer.writeString("asText",tag.getProperty());
+            writer.endObject();
           }
+
+         
         }
 
       } 
@@ -314,6 +307,21 @@ public class OntologyComplianceDocumentSerialiser {
         types.add("Statement");
       }
       return types;
+    }
+
+    private static AccordParser.AccordRulesContext getTree(String text) {
+        AccordLexer lexer  = new AccordLexer(CharStreams.fromString(text));   
+        TokenStream tokenStream = new CommonTokenStream(lexer);
+        AccordParser parser = new AccordParser(tokenStream);
+        parser.removeErrorListeners();
+        parser.addErrorListener(new ErrorListener());
+        try {
+            AccordParser.AccordRulesContext tree = parser.accordRules(); 
+            return tree;
+        } catch (Exception e) {
+          System.out.println("Error Parsing:"+text);
+          return null;
+        }
     }
 
     private static String mapMetaData(String inName) {

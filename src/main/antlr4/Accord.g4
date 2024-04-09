@@ -15,7 +15,7 @@ mathOp: PLUS | MINUS | DIVIDE | TIMES;
 
 // language building blocks
 variable: COLON IDENT;
-stringConstant: QUOTE STRING QUOTE;
+stringConstant: STRING;
 boolean: TRUE | FALSE;
 value: boolean | stringConstant | NUMBER unit? | constant;
 constant: PI;
