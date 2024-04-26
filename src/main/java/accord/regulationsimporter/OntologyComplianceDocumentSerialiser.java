@@ -408,10 +408,12 @@ class AccordExpressionWalker {
         if (ctx.lOp() != null) {
             writer.writeString("$type","CompositeCheckMethod");
             writer.writeString("$id",id);
-            writer.writeString("hasComparator",genOperator(ctx.lOp().getText()));
-            writer.writeName("hasTarget");
+            String operator = genOperator(ctx.lOp().getText());
+            if (operator.contains("Operator")) writer.writeString("hasOperator",operator);
+            else writer.writeString("hasComparator",operator);
+            writer.writeName("hasNestedTarget");
             parseRule(ctx.accordRule(),writer,id+".1",false);
-            writer.writeName("hasValue");
+            writer.writeName("hasNestedValue");
             parse(ctx.accordRules(),writer,id+".2");
         } else parseRule(ctx.accordRule(),writer,id,true);
         writer.endObject();
@@ -422,14 +424,14 @@ class AccordExpressionWalker {
       if (!root) writer.beginObject();
       writer.writeString("$id",id);
       writer.writeString("identifier",id.substring(id.lastIndexOf("/")+1));
-      writer.writeName("hasTarget");
-      parseTarget(ctx.target(0),writer,id+".1");
+      parseTarget(ctx.target(0),writer,id+".1",true,false,true);
       if (ctx.bOp() != null) {
-          writer.writeString("hasComparator",genOperator(ctx.bOp().getText()));
+          String operator = genOperator(ctx.bOp().getText());
+          if (operator.contains("Operator")) writer.writeString("hasOperator",operator);
+          else writer.writeString("hasComparator",operator);
           if (ctx.target(1)!=null) { 
             
-            writer.writeName("hasValue"); 
-            int retVal = parseTarget(ctx.target(1),writer,id+".2");
+            int retVal = parseTarget(ctx.target(1),writer,id+".2",false,true,true);
             if (retVal== VARIABLE) writer.writeString("$type","CategoryCheckMethod");
             else if (retVal== NUMERIC) writer.writeString("$type","NumericalCheckMethod");
             else writer.writeString("$type","CompositeCheckMethod");
@@ -460,7 +462,7 @@ class AccordExpressionWalker {
         if (flOp.FORALL() != null) operator+="forall";
         if (flOp.EXISTS() != null) operator+="exists";
         
-        writer.writeName("hasValue").beginArray();
+        writer.writeName("hasNestedValue").beginArray();
         parse(ctx.accordRules(),writer,id+".2");
 
         if (flOp.accordRules() != null ) {
@@ -468,7 +470,9 @@ class AccordExpressionWalker {
         } 
         writer.endArray();
 
-        writer.writeString("hasComparator",genOperator(operator));
+        operator = genOperator(operator);
+        if (operator.contains("Operator")) writer.writeString("hasOperator",operator);
+        else writer.writeString("hasComparator",operator);
       } else {
         System.out.println("Something invalid in parsing");
       }
@@ -476,34 +480,57 @@ class AccordExpressionWalker {
       if (!root) writer.endObject();
     }
 
-    private static int parseTarget(AccordParser.TargetContext ctx, ObjectWriter writer, String id)
+    private static void genName(ObjectWriter writer,boolean nested,boolean bsdd,boolean target,boolean value, boolean array) {
+      String name="";
+      if (value) name="Value";
+      else if (target) name="Target";
+      if (nested) name="Nested"+name;
+      else if (bsdd) name="BSDD"+name;
+      name="has"+name;
+      writer.writeName(name);
+      if (array) writer.beginArray();
+    }
+
+    private static int parseTarget(AccordParser.TargetContext ctx, ObjectWriter writer, String id, boolean target, boolean value, boolean showName)
     {
       if (ctx.variable() != null ) {
+        if (showName) genName(writer,false,true,target,value,false);
         writer.beginObject().writeString("$id",ctx.variable().getText().replace(":","terms:")).writeString("$type","$id").endObject();
         return VARIABLE;
       } else if (ctx.expression() != null ) {
+        if (showName) genName(writer,true,false,target,value,false);
         writer.beginObject();
         AccordParser.ExpressionContext ct  = ctx.expression();
 
         AccordParser.TargetNumberConstantContext tNC1  = ct.targetNumberConstant(0);
-        writer.writeName("hasTarget");
-        if (tNC1.target() != null ) parseTarget(tNC1.target(),writer,id+".1");
-        else if(tNC1.constant() != null ) writer.writeValue(tNC1.constant().getText());
-        else if (tNC1.NUMBER() != null) writer.writeValue(tNC1.NUMBER().getText());
+        if (tNC1.target() != null ) parseTarget(tNC1.target(),writer,id+".1",true,false,true);
+        else if(tNC1.constant() != null ) {
+          if (showName) genName(writer,false,false,true,false,false);
+          writer.writeValue(tNC1.constant().getText());
+        } else if (tNC1.NUMBER() != null) {
+          if (showName) genName(writer,false,false,true,false,false);
+          writer.writeValue(tNC1.NUMBER().getText());
+        }
        
-        AccordParser.TargetNumberConstantContext tNC2  = ct.targetNumberConstant(1);
-        writer.writeName("hasValue");       
+        AccordParser.TargetNumberConstantContext tNC2  = ct.targetNumberConstant(1);    
         if (tNC2.target() != null ) {
-          if (parseTarget(tNC2.target(),writer,id+".2") == VARIABLE) writer.writeString("$type","CategoryCheckMethod");
+          if (parseTarget(tNC2.target(),writer,id+".2",false,true,true) == VARIABLE) writer.writeString("$type","CategoryCheckMethod");
           else writer.writeString("$type","CompositeCheckMethod");
         }else if(tNC2.constant() != null ) {
+           if (showName) genName(writer,false,false,true,false,false);
           writer.writeValue(tNC2.constant().getText());
           writer.writeString("$type","NumericalCheckMethod");
         }else if (tNC2.NUMBER() != null) {
+           if (showName) genName(writer,false,false,false,true,false);
           writer.writeValue(tNC2.NUMBER().getText());
           writer.writeString("$type","NumericalCheckMethod");
-        }else writer.writeString("$type","CompositeCheckMethod");
-        writer.writeString("hasComparator",genOperator(ct.mathOp().getText()));
+        }else {
+          if (showName) genName(writer,false,false,false,true,false);
+          writer.writeString("$type","CompositeCheckMethod");
+        }
+        String operator = genOperator(ct.mathOp().getText());
+        if (operator.contains("Operator")) writer.writeString("hasOperator",operator);
+        else writer.writeString("hasComparator",operator);
 
 
         writer.writeString("$id",id);
@@ -511,6 +538,7 @@ class AccordExpressionWalker {
         writer.endObject();
         return NUMERIC;
       } else if (ctx.function() != null) {
+         if (showName) genName(writer,true,false,target,value,false);
         writer.beginObject();
         writer.writeString("$type","FunctionCheckMethod");
         writer.writeString("$id",id);
@@ -519,14 +547,14 @@ class AccordExpressionWalker {
         writer.writeString("executes","functions:"+context.variable().getText().replace(":",""));
         if (context.targetOrValue() != null && context.targetOrValue().size()>=0)
         {
-          writer.writeName("hasValue").beginArray();
           int i=1; 
+           if (showName) genName(writer,true,false,false,true,true);
           for (AccordParser.TargetOrValueContext ct: context.targetOrValue()) 
           {
               if (ct.target() != null) 
               {
                 String tId = id+"."+i;
-                parseTarget(ct.target(),writer,tId);
+                parseTarget(ct.target(),writer,tId,false,true,false);
               }
               if (ct.value() != null)  {
                 writer.beginObject();
