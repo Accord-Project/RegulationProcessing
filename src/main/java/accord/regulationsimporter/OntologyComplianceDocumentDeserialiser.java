@@ -141,7 +141,7 @@ public class OntologyComplianceDocumentDeserialiser {
       return tag;
     } else {
       //just text
-      InlineString string = new InlineString(""+e.get("identifier"),(String)e.get("asText")+" ");
+      InlineString string = new InlineString(""+e.get("identifier"),""+e.get("asText")+" ");
       return string;
     }
   }
@@ -255,7 +255,10 @@ public class OntologyComplianceDocumentDeserialiser {
               Cell c=new DataCell(row);
               parseMetaData(c,cellData);
               Paragraph p = new Paragraph(c);
-              p.setInlineItems(TextExtractor.extractStructure(""+cellData.get("asText")));
+              ArrayList<Object> inLineParts =  (ArrayList<Object>)cellData.get("hasInlinePart");
+              List<InlineItem> inlineItems = new ArrayList<InlineItem>();
+              for (int j=0; j < inLineParts.size();j++) inlineItems.add(parseInlineItem((HashMap<String,Object>)inLineParts.get(j)));
+              p.setInlineItems(inlineItems);
               c.setBody(p);
               row.addCell(c);
             }

@@ -280,7 +280,12 @@ public class OntologyComplianceDocumentSerialiser {
          
     
           AccordParser.AccordRulesContext tree = null;
-          tree = getTree(tag.getProperty());
+          try {
+            tree = getTree(tag.getProperty());
+          } catch (Exception e) {
+
+          }
+          System.out.println(raseText);
           if (tree==null)  tree = getTree(raseText);
 
           writer.writeName("isOperationalizedBy");
@@ -548,7 +553,7 @@ class AccordExpressionWalker {
         if (context.targetOrValue() != null && context.targetOrValue().size()>=0)
         {
           int i=1; 
-           if (showName) genName(writer,true,false,false,true,true);
+           if (showName && context.targetOrValue().size() > 0) genName(writer,true,false,false,true,true);
           for (AccordParser.TargetOrValueContext ct: context.targetOrValue()) 
           {
               if (ct.target() != null) 
@@ -584,7 +589,7 @@ class AccordExpressionWalker {
               }
               i++;
           }
-          writer.endArray();
+          if (showName && context.targetOrValue().size() > 0) writer.endArray();
         }
 
         writer.endObject();
