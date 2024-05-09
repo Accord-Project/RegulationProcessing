@@ -59,9 +59,10 @@ public class OntologyComplianceDocumentSerialiser {
         writer=genson.createWriter(outputStream);
         writer.beginObject();
         base = document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
-        writer.writeString("@base","https://data.accordproject.eu/"+document.getMetaDataString("dcterms:coverageSpatial")+"/");
+        writer.writeString("@base","https://regulations.accordproject.eu/"+document.getMetaDataString("dcterms:coverageSpatial")+"/");
         writer.writeName("@context").beginArray().writeString("https://ci.mines-stetienne.fr/aec3po/aec3po.jsonld").beginObject();
-        writer.writeString("terms","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/").endObject().endArray();
+        writer.writeString("terms","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/");
+        writer.writeString("functions","https://regulations.accordproject.eu/").endObject().endArray();
         writer.writeString("$type","Document");
         serialiseMetadata(document);
         String identifier="";
@@ -285,8 +286,10 @@ public class OntologyComplianceDocumentSerialiser {
           } catch (Exception e) {
 
           }
-          System.out.println(raseText);
-          if (tree==null)  tree = getTree(raseText);
+          if (tree==null) {
+            System.out.println(raseText);
+            tree = getTree(raseText);
+          }
 
           writer.writeName("isOperationalizedBy");
           if (!_simpleRules) AccordExpressionWalker.parse(tree,writer,base+id+"."+ident+"_"+"method");
@@ -308,7 +311,7 @@ public class OntologyComplianceDocumentSerialiser {
           writer.writeString("$id",base+id+"."+ident);
           writer.writeString("identifier",id+"."+ident);
         }
-        writer.writeString("asText",str.generateText().trim());
+        writer.writeString("asText",str.generateText(true).trim());
         types.add("Statement");
       }
       return types;
@@ -324,7 +327,6 @@ public class OntologyComplianceDocumentSerialiser {
             AccordParser.AccordRulesContext tree = parser.accordRules(); 
             return tree;
         } catch (Exception e) {
-          System.out.println("Error Parsing:"+text);
           return null;
         }
     }
@@ -453,7 +455,7 @@ class AccordExpressionWalker {
               writer.writeString("hasValue",ctx.value().getText());
             } else if (c2.stringConstant() != null ) { 
               writer.writeString("$type","CategoryCheckMethod");
-              writer.writeString("hasValue",ctx.value().getText());
+              writer.writeString("hasValue",ctx.value().getText().replace("\"",""));
             } else if (c2.constant() != null ) { 
               writer.writeString("$type","NumericalCheckMethod");
               writer.writeString("hasValue",ctx.value().getText());
@@ -511,7 +513,7 @@ class AccordExpressionWalker {
         if (tNC1.target() != null ) parseTarget(tNC1.target(),writer,id+".1",true,false,true);
         else if(tNC1.constant() != null ) {
           if (showName) genName(writer,false,false,true,false,false);
-          writer.writeValue(tNC1.constant().getText());
+          writer.writeValue(tNC1.constant().getText().replace("\"",""));
         } else if (tNC1.NUMBER() != null) {
           if (showName) genName(writer,false,false,true,false,false);
           writer.writeValue(tNC1.NUMBER().getText());
@@ -571,7 +573,7 @@ class AccordExpressionWalker {
                   writer.writeString("$type","BooleanCheckMethod");
                 }
                 if (ct2.stringConstant() != null) {
-                  writer.writeString("hasValue",ct2.stringConstant().getText());
+                  writer.writeString("hasValue",ct2.stringConstant().getText().replace("\"",""));
                   writer.writeString("$type","CategoryCheckMethod");
                 }
                 if (ct2.NUMBER() != null) {

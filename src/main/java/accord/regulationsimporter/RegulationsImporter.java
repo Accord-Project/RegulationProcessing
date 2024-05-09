@@ -119,7 +119,7 @@ public class RegulationsImporter {
 
 		if (outputFilename.endsWith(".html")) {
 
-			String data = XMLComplianceDocumentSerialiser.serialise(document);
+			String data = XMLComplianceDocumentSerialiser.serialise(document,true);
 			try {
 				BufferedWriter writer = new BufferedWriter(new FileWriter(outputFilename));
    				writer.write(data);

@@ -136,6 +136,7 @@ public class OntologyComplianceDocumentDeserialiser {
       // now parse the rule
       if (e.containsKey("isOperationalizedBy")) {
         String rule = parseRule((HashMap<String,Object>) e.get("isOperationalizedBy")); 
+        System.out.println(rule);
          tag = new RASETag(type,rule,"", "", "", ""+e.get("identifier"), ""+e.get("asText")+" ",references);
       } else  tag = new RASETag(type,"","", "", "", ""+e.get("identifier"), ""+e.get("asText")+" ",references);
       return tag;
@@ -152,23 +153,24 @@ public class OntologyComplianceDocumentDeserialiser {
       String unit = "";
       if (e.containsKey("hasUnit")) unit = "units:"+e.get("hasUnit");
       String target="";
-      if (e.containsKey("hasTarget")) {
-          if (e.get("hasTarget") instanceof HashMap) {
-            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasTarget");
-            if ((inner.get("$type")).equals("$id")) target = (""+inner.get("$id")).replace("terms:",":");
-            else target = parseRule(inner);
-          } else {
-            target = (""+e.get("hasTarget")).replace("terms:",":").replace("functions:",":");
-            System.out.println(target);
-          }
+      if (e.containsKey("hasNestedTarget")) {
+            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasNestedTarget");
+            target = parseRule(inner);
+      } else if (e.containsKey("hasBSDDTarget")) {
+            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasBSDDTarget");
+            target = (""+inner.get("$id")).replace("terms:",":").replace("functions:",":");
+      } else if (e.containsKey("hasTarget")) {
+            target = (""+e.get("hasTarget"));
       }
       String value="";
-      if (e.containsKey("hasValue")) {
-         if (e.get("hasValue") instanceof HashMap) {
-            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasValue");
-            if ((inner.get("$type")).equals("$id")) value = (""+inner.get("$id")).replace("terms:",":");
-            else value = parseRule(inner);
-          } else if (e.get("hasValue") instanceof ArrayList) { 
+      if (e.containsKey("hasNestedValue")) {
+            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasNestedValue");
+            value = parseRule(inner);
+      } else if (e.containsKey("hasBSDDValue")) {
+            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasBSDDValue");
+            value = (""+inner.get("$id")).replace("terms:",":").replace("functions:",":");
+      } else if (e.containsKey("hasValue")) {
+        if (e.get("hasValue") instanceof ArrayList) { 
             ArrayList<Object> params = (ArrayList<Object>) e.get("hasValue");
             if (operator==null) {
               //function
@@ -190,9 +192,9 @@ public class OntologyComplianceDocumentDeserialiser {
               rule += " =>("+parseRule((HashMap<String,Object>)params.get(0))+")";
               return rule;
             }
-          } else {
-            value = (""+e.get("hasValue")).replace("terms:",":");
-          }
+        } else {
+          value = (""+e.get("hasValue")).replace("terms:",":");
+        }
       }
       String rule;
       rule = target +" " +operator +" " +" "+value;
