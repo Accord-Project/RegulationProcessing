@@ -169,8 +169,8 @@ public class OntologyComplianceDocumentSerialiser {
 
           if (STATIC_ID_MODE) actualIdent = i.getMetaDataString("caption").split(":")[0];
           else actualIdent = "Table"+figureCount;
-          writer.writeString("$id",base+actualIdent.replaceAll(" ","_"));
-          writer.writeString("identifier",actualIdent.replaceAll(" ","_"));
+          writer.writeString("$id",base+actualIdent.replaceAll(" ","_")+"Table");
+          writer.writeString("identifier",actualIdent.replaceAll(" ","_")+"Table");
           figureCount++;
           serialiseMetadata(i);
           String imageData=((Figure)i).getImageDataString();
