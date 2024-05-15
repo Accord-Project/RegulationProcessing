@@ -149,9 +149,13 @@ public class OntologyComplianceDocumentDeserialiser {
 
   private static String parseRule(HashMap<String,Object> e){
       String operator=null;
+      if (e.containsKey("hasOperator"))  operator=genOperator(""+e.get("hasOperator"));
       if (e.containsKey("hasComparator"))  operator=genOperator(""+e.get("hasComparator"));
       String unit = "";
-      if (e.containsKey("hasUnit")) unit = "units:"+e.get("hasUnit");
+      if (e.containsKey("hasUnit")) {
+        HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasUnit");
+        unit = inner.get("$id").toString().replace("units:",":");
+      }
       String target="";
       if (e.containsKey("hasNestedTarget")) {
             HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasNestedTarget");
@@ -164,43 +168,55 @@ public class OntologyComplianceDocumentDeserialiser {
       }
       String value="";
       if (e.containsKey("hasNestedValue")) {
-            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasNestedValue");
-            value = parseRule(inner);
+        if (e.get("hasNestedValue") instanceof ArrayList) { 
+          ArrayList<Object> params = (ArrayList<Object>) e.get("hasNestedValue");
+          if (operator==null) {
+            //function
+            String rule = target + "(";
+            boolean first = true;
+            for (Object p: params) {
+                if (!first) rule+=",";
+                rule +=parseRule((HashMap<String,Object>)p);
+                if (first) first = false;
+            }
+            rule+=")";
+            return rule;
+          } else {
+            // first order login operation
+            String rule = target + " " + operator; 
+            if (params.size() > 1) {
+              rule +="("+parseRule((HashMap<String,Object>)params.get(0))+")";
+            }
+            rule += " =>("+parseRule((HashMap<String,Object>)params.get(0))+")";
+            return rule;
+          }
+        } else {
+          HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasNestedValue");
+          value = parseRule(inner);
+        }
       } else if (e.containsKey("hasBSDDValue")) {
             HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasBSDDValue");
             value = (""+inner.get("$id")).replace("terms:",":").replace("functions:",":");
       } else if (e.containsKey("hasValue")) {
-        if (e.get("hasValue") instanceof ArrayList) { 
-            ArrayList<Object> params = (ArrayList<Object>) e.get("hasValue");
-            if (operator==null) {
-              //function
-              String rule = target + "(";
-              boolean first = true;
-              for (Object p: params) {
-                  if (!first) rule+=",";
-                  rule +=parseRule((HashMap<String,Object>)p);
-                  if (first) first = false;
-              }
-              rule+=")";
-              return rule;
-            } else {
-              // first order login operation
-              String rule = target + " " + operator; 
-              if (params.size() > 1) {
-                rule +="("+parseRule((HashMap<String,Object>)params.get(0))+")";
-              }
-              rule += " =>("+parseRule((HashMap<String,Object>)params.get(0))+")";
-              return rule;
-            }
-        } else {
-          value = (""+e.get("hasValue")).replace("terms:",":");
-        }
+          value = (""+e.get("hasValue"));
+          value = escapeString(value);
       }
       String rule;
-      rule = target +" " +operator +" " +" "+value;
-      if (!unit.equals("")) rule +=":"+unit;
-      //System.out.println(target);
+      rule = target +" " +operator +" "+value + " " +unit;
       return rule;
+  }
+
+  private static String escapeString(String value) {
+    try {
+      Double.parseDouble(value);
+      return value;
+    } catch (Exception e) {}
+    try {
+      Integer.parseInt(value);
+      return value;
+    } catch (Exception e) {}
+    if (value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false")) return value;
+    return "\""+value+"\"";
   }
 
   private static String genOperator(String op){
@@ -259,7 +275,10 @@ public class OntologyComplianceDocumentDeserialiser {
               Paragraph p = new Paragraph(c);
               ArrayList<Object> inLineParts =  (ArrayList<Object>)cellData.get("hasInlinePart");
               List<InlineItem> inlineItems = new ArrayList<InlineItem>();
-              for (int j=0; j < inLineParts.size();j++) inlineItems.add(parseInlineItem((HashMap<String,Object>)inLineParts.get(j)));
+              if (cellData.containsKey("asText")) {
+                inlineItems.add(new InlineString("0",cellData.get("asText").toString()));
+              }
+              if (inLineParts != null) for (int j=0; j < inLineParts.size();j++) inlineItems.add(parseInlineItem((HashMap<String,Object>)inLineParts.get(j)));
               p.setInlineItems(inlineItems);
               c.setBody(p);
               row.addCell(c);
@@ -274,7 +293,12 @@ public class OntologyComplianceDocumentDeserialiser {
         for (String mD:data.keySet()) {
             switch (mD) {
               case "identifier":
-                item.setMetaData("dcterms:identifier",""+data.get(mD));
+                String identifier = "" + data.get(mD);
+                if (identifier.contains(".")) {
+                  String[] identifierSplit = identifier.split("\\.");
+                  identifier = identifierSplit[identifierSplit.length-1];
+                }
+                item.setMetaData("dcterms:identifier",identifier);
                 break;
               case "title":
                 item.setMetaData("dcterms:title",""+data.get(mD));

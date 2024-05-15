@@ -60,7 +60,7 @@ public class OntologyComplianceDocumentSerialiser {
         writer.beginObject();
         base = document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
         writer.writeString("@base","https://regulations.accordproject.eu/"+document.getMetaDataString("dcterms:coverageSpatial")+"/");
-        writer.writeName("@context").beginArray().writeString("https://ci.mines-stetienne.fr/aec3po/aec3po.jsonld").beginObject();
+        writer.writeName("@context").beginArray().writeString("https://w3id.org/lbd/aec3po/aec3po.jsonld").beginObject();
         writer.writeString("terms","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/");
         writer.writeString("functions","https://regulations.accordproject.eu/").endObject().endArray();
         writer.writeString("$type","Document");
@@ -75,8 +75,9 @@ public class OntologyComplianceDocumentSerialiser {
         if (document.getNoSections() > 0) {
           writer.writeName("hasPart").beginArray();
           for (int i=0; i < document.getNoSections();i++) serialiseSection(document.getSection(i),identifier,i+1);
+           writer.endArray();
         }
-        writer.endArray().endObject();
+        writer.endObject();
         writer.flush();
         return outputStream.toString();
     }
@@ -205,24 +206,24 @@ public class OntologyComplianceDocumentSerialiser {
     }
 
     private static void serialiseInlineItems(Paragraph p,String id) {
-       if (p.getNoInlineItems() == 1) {
-              //special case if just one inline item
-              List<String> types = serialiseInlineItem(p.getInlineItem(0),id,1,true);
-
-            } else if (p.getNoInlineItems() > 1){
-              writer.writeName("hasInlinePart").beginArray();
-              for (int k=0; k < p.getNoInlineItems();k++) {
-                writer.beginObject();
-                List<String> types = serialiseInlineItem(p.getInlineItem(k),id,k+1,false);
-                 if (types.size() > 1) {
-                    writer.writeName("$type").beginArray();
-                    for (String t: types) writer.writeString(t);
-                    writer.endArray();
-                  } else if (types.size()==1) writer.writeString("$type",types.get(0));
-                    writer.endObject(); 
-                  }
-              writer.endArray();
-            }
+       if (p.getNoInlineItems()==0) return;
+       if (p.getNoInlineItems() == 1 && p.getInlineItem(0) instanceof InlineString) {
+          //special case if just one inline item
+          List<String> types = serialiseInlineItem(p.getInlineItem(0),id,1,true);
+        } else {
+          writer.writeName("hasInlinePart").beginArray();
+          for (int k=0; k < p.getNoInlineItems();k++) {
+            writer.beginObject();
+            List<String> types = serialiseInlineItem(p.getInlineItem(k),id,k+1,false);
+             if (types.size() > 1) {
+                writer.writeName("$type").beginArray();
+                for (String t: types) writer.writeString(t);
+                writer.endArray();
+              } else if (types.size()==1) writer.writeString("$type",types.get(0));
+                writer.endObject(); 
+              }
+          writer.endArray();
+        }
     }
 
     private static List<String> serialiseInlineItem(InlineItem i, String id, int ident, boolean singular) {
@@ -235,14 +236,19 @@ public class OntologyComplianceDocumentSerialiser {
         else if (box.getType() == RASEBox.APPLICATION_SECTION) types.add("ApplicationStatement");
         else if (box.getType() == RASEBox.EXCEPTION_SECTION) types.add("ExceptionStatement");
         else if (box.getType() == RASEBox.SELECTION_SECTION) types.add("SelectionStatement");
-        if (!singular) { 
-            writer.writeString("$id",base+id+"."+ident);
-            writer.writeString("identifier",id+"."+ident);
+        String identString = ""+ident;
+        if (i.getId()!=null) {
+          writer.writeString("$id",base+id+"."+i.getId());
+          writer.writeString("identifier",id+"."+i.getId());
+          identString = i.getId();
+        } else {
+          writer.writeString("$id",base+id+"."+identString);
+          writer.writeString("identifier",id+"."+identString);
         }
         writer.writeName("hasInlinePart").beginArray();
         for (int x=0; x < box.getNoSubItems();x++) {
           writer.beginObject();
-          List<String> innerTypes = serialiseInlineItem(box.getSubItem(x),id+"."+ident,x+1,false);
+          List<String> innerTypes = serialiseInlineItem(box.getSubItem(x),id+"."+identString,x+1,false);
           if (innerTypes.size() > 1) {
             writer.writeName("$type").beginArray();
             for (String t: innerTypes) writer.writeString(t);
@@ -260,7 +266,10 @@ public class OntologyComplianceDocumentSerialiser {
         else if (tag.getType() == RASETag.EXCEPTION) types.add("ExceptionStatement");
         else if (tag.getType() == RASETag.SELECTION) types.add("SelectionStatement");
         writer.writeString("asText",tag.getBody());
-        if (!singular) {
+        if (i.getId()!=null) {
+          writer.writeString("$id",base+id+"."+i.getId());
+          writer.writeString("identifier",id+"."+i.getId());
+        } else {
           writer.writeString("$id",base+id+"."+ident);
           writer.writeString("identifier",id+"."+ident);
         }
@@ -268,7 +277,7 @@ public class OntologyComplianceDocumentSerialiser {
             writer.writeString("references",tag.getReferences());
         }
         if (tag.getProperty() != "") {
-          String raseText=":"+tag.getSanitisedProperty().replace(" ","_").replace("(","_").replace(")","_").replace("-","_").replace(",","").replace("+","").replace("/","_").replace(".","_")+" "+tag.getComparator()+" ";
+          String raseText=":"+tag.getSanitisedProperty().replace("  "," ").replace("&amp;","&").replace(" ","_").replace("(","_").replace(")","_").replace("-","_").replace(",","").replace("+","").replace("/","_").replace(".","_")+" "+tag.getComparator()+" ";
          
           try {
               NumberFormat.getInstance().parse(tag.getValue()).getClass().getName();
@@ -279,15 +288,11 @@ public class OntologyComplianceDocumentSerialiser {
           }
           raseText+=" "+tag.getUnit();
          
-    
-          AccordParser.AccordRulesContext tree = null;
-          try {
-            tree = getTree(tag.getProperty());
-          } catch (Exception e) {
+          System.out.println(tag.getProperty());
+          AccordParser.AccordRulesContext tree = getTree(tag.getProperty());
 
-          }
           if (tree==null) {
-            System.out.println(raseText);
+            System.out.println("FAILED: "+tag.getProperty()+" -> "+raseText);
             tree = getTree(raseText);
           }
 
@@ -327,6 +332,7 @@ public class OntologyComplianceDocumentSerialiser {
             AccordParser.AccordRulesContext tree = parser.accordRules(); 
             return tree;
         } catch (Exception e) {
+          e.printStackTrace();
           return null;
         }
     }
@@ -449,7 +455,13 @@ class AccordExpressionWalker {
             {
               writer.writeString("$type","NumericalCheckMethod");
               writer.writeString("hasValue",c2.NUMBER().getText());
-              if (c2.unit()!=null) writer.writeString("hasUnit",c2.unit().getText().replace("units:",":"));
+              if (c2.unit()!=null) {
+                writer.writeName("hasUnit");
+                writer.beginObject();
+                writer.writeString("$type","$id");
+                writer.writeString("$id","units"+c2.unit().getText());
+                writer.endObject();
+              }
             } else if (c2.boolean_() != null ) {
               writer.writeString("$type","BooleanCheckMethod");
               writer.writeString("hasValue",ctx.value().getText());
@@ -585,7 +597,11 @@ class AccordExpressionWalker {
                   writer.writeString("$type","NumericalCheckMethod");
                 }
                 if (ct2.unit() != null) {
-                  writer.writeString("hasUnit",ct2.unit().getText());
+                  writer.writeName("hasUnit");
+                  writer.beginObject();
+                  writer.writeString("$type","$id");
+                  writer.writeString("$id","units"+ct2.unit().getText());
+                  writer.endObject();
                 }
                 writer.endObject();
               }

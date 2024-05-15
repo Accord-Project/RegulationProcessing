@@ -45,7 +45,7 @@ unitExpression: unitTerm ( (TIMES | DIVIDE) unitTerm)*;
 unitTerm: unitElement exponent?;
 unitElement: simpleUnit | (OB unitExpression CB);
 exponent: (PLUS | MINUS)? NUMBER;
-simpleUnit: STRING | NUMBER;
+simpleUnit: IDENT | NUMBER;
 
 
 /*
