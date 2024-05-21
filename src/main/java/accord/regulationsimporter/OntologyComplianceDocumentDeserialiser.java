@@ -67,7 +67,7 @@ public class OntologyComplianceDocumentDeserialiser {
       ArrayList<Object> subItems =  (ArrayList<Object>)data.get("hasPart");
       for (int i=0; i < subItems.size();i++){
         HashMap<String,Object> subItem = (HashMap<String,Object>)subItems.get(i);
-        if (subItem.get("$type").equals("DocumentSubdivision")) section.addSection(parseSection(subItem,section));
+        if (((ArrayList)subItem.get("$type")).contains("DocumentSubdivision")) section.addSection(parseSection(subItem,section));
         else section.addParagraph(parseParagraph(subItem,section));
       }
     }
@@ -93,7 +93,7 @@ public class OntologyComplianceDocumentDeserialiser {
       ArrayList<Object> parts =  (ArrayList<Object>)e.get("hasPart");
       for (int i=0; i < parts.size();i++) {
         HashMap<String,Object> part = (HashMap<String,Object>)parts.get(i);
-        if (part.get("$type").equals("Container")) paragraph.addInsert(parseInsert(part,paragraph));
+        if (((ArrayList)part.get("$type")).contains("Container")) paragraph.addInsert(parseInsert(part,paragraph));
         else paragraph.addParagraph(parseParagraph(part,paragraph));
       }
     }
@@ -158,8 +158,17 @@ public class OntologyComplianceDocumentDeserialiser {
       }
       String target="";
       if (e.containsKey("hasNestedTarget")) {
-            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasNestedTarget");
-            target = parseRule(inner);
+            if (e.get("hasNestedTarget") instanceof ArrayList) { 
+               ArrayList<Object> params = (ArrayList<Object>) e.get("hasNestedTarget");
+               for (Object p: params) {
+                  HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasNestedTarget");
+                  target = parseRule(inner);
+                  break;
+               }
+            } else {
+              HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasNestedTarget");
+              target = parseRule(inner);
+            }
       } else if (e.containsKey("hasBSDDTarget")) {
             HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasBSDDTarget");
             target = (""+inner.get("$id")).replace("terms:",":").replace("functions:",":");
