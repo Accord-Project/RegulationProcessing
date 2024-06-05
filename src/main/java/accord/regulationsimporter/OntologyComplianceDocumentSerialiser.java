@@ -62,7 +62,7 @@ public class OntologyComplianceDocumentSerialiser {
         writer.writeString("@base","https://regulations.accordproject.eu/"+document.getMetaDataString("dcterms:coverageSpatial")+"/");
         writer.writeName("@context").beginArray().writeString("https://w3id.org/lbd/aec3po/aec3po.jsonld").beginObject();
         writer.writeString("terms","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/");
-        writer.writeString("functions","https://regulations.accordproject.eu/").endObject().endArray();
+        writer.writeString("functions","https://functions.accordproject.eu/").endObject().endArray();
         writer.writeName("$type").beginArray().writeString("Document").endArray();
         serialiseMetadata(document);
         String identifier="";
