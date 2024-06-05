@@ -58,8 +58,8 @@ public class OntologyComplianceDocumentSerialiser {
         ByteArrayOutputStream outputStream=new ByteArrayOutputStream();
         writer=genson.createWriter(outputStream);
         writer.beginObject();
-        base = document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
-        writer.writeString("@base","https://regulations.accordproject.eu/"+document.getMetaDataString("dcterms:coverageSpatial")+"/");
+        base = document.getMetaDataString("dcterms:coverageSpatial")+"/"+document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
+        writer.writeString("@base","https://regulations.accordproject.eu/");
         writer.writeName("@context").beginArray().writeString("https://w3id.org/lbd/aec3po/aec3po.jsonld").beginObject();
         writer.writeString("terms","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/");
         writer.writeString("functions","https://functions.accordproject.eu/").endObject().endArray();
@@ -146,7 +146,7 @@ public class OntologyComplianceDocumentSerialiser {
         if (i instanceof Table) {
             writer.writeName("$type").beginArray().writeString("Table").endArray();
             String actualIdent;
-            if (STATIC_ID_MODE) actualIdent = identifier+"_"+i.getMetaDataString("caption").split(":")[0].replace(" ","_").replace(".","_");
+            if (STATIC_ID_MODE) actualIdent = identifier+"_"+i.getMetaDataString("caption").split(":")[0].replace(" ","_").replace(".","_")+"Table";
             else actualIdent = identifier+"_"+"Table"+tableCount;
             writer.writeString("$id",base+actualIdent.replaceAll(" ","_"));
             writer.writeString("identifier",actualIdent.replaceAll(" ","_"));

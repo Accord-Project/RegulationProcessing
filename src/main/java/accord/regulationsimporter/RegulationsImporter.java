@@ -160,6 +160,7 @@ public class RegulationsImporter {
         			YAMLMapper mapper = new YAMLMapper();
         			mapper.configure(YAMLGenerator.Feature.SPLIT_LINES,false);
         			mapper.configure(YAMLGenerator.Feature.MINIMIZE_QUOTES,true);
+        			mapper.configure(YAMLGenerator.Feature.ALWAYS_QUOTE_NUMBERS_AS_STRINGS,true);
         			data = mapper.writeValueAsString(new ObjectMapper().readTree(json.getJsonContent().get().toString()));
         		} catch (Exception e) {
         			e.printStackTrace();
