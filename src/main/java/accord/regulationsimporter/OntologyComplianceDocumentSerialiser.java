@@ -326,7 +326,6 @@ public class OntologyComplianceDocumentSerialiser {
             AccordParser.AccordRulesContext tree = parser.accordRules(); 
             return tree;
         } catch (Exception e) {
-          e.printStackTrace();
           return null;
         }
     }
