@@ -27,6 +27,9 @@ import org.antlr.v4.runtime.Recognizer;
 import org.antlr.v4.runtime.RecognitionException;
 import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import java.util.Comparator;
+import java.util.Collections;
+
 
 /**
 *A helper class that takes an in memory compliance document and produces a JSON-LD string.
@@ -39,7 +42,6 @@ public class OntologyComplianceDocumentSerialiser {
     private static int figureCount=1;
     private static int tableCount=1;
     private static String base ="";
-    private static boolean _flatten;
     private static boolean _simpleRules;
 
     private OntologyComplianceDocumentSerialiser() {
@@ -48,17 +50,17 @@ public class OntologyComplianceDocumentSerialiser {
 
     // simple rules means we output the text of the rule not the nested structure
     // flat means we eliminate all nesting apart from those executable
-    public static String serialise(ComplianceDocument document,String ontologyURI, boolean simpleRules, boolean flatten) {
+    public static String serialise(ComplianceDocument document,String ontologyURI, boolean simpleRules) {
         LOGGER.trace("Serialising "+document);
-        if (flatten) System.out.println("Flattening");
         if (simpleRules) System.out.println("With Simple Rules");
-        _flatten = flatten;
         _simpleRules = simpleRules;
         Genson genson=new GensonBuilder().create();
         ByteArrayOutputStream outputStream=new ByteArrayOutputStream();
         writer=genson.createWriter(outputStream);
         writer.beginObject();
-        base = document.getMetaDataString("dcterms:coverageSpatial")+"/"+document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
+        base="";
+        if (document.getMetaDataString("dcterms:coverageSpatial") != null) base += document.getMetaDataString("dcterms:coverageSpatial")+"/";
+        base +=document.getMetaDataString("dcterms:title").replace(" ","_")+"/";
         writer.writeString("@base","https://regulations.accordproject.eu/");
         writer.writeName("@context").beginArray().writeString("https://w3id.org/lbd/aec3po/aec3po.jsonld").beginObject();
         writer.writeString("terms","https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/");
@@ -74,8 +76,10 @@ public class OntologyComplianceDocumentSerialiser {
         writer.writeString("$id",base.substring(0,base.lastIndexOf("/")));
         if (document.getNoSections() > 0) {
           writer.writeName("hasPart").beginArray();
-          for (int i=0; i < document.getNoSections();i++) serialiseSection(document.getSection(i),identifier,i+1);
-           writer.endArray();
+          List<Section> sections = document.getSections();
+          Collections.sort(sections,new PartOrderer());
+          for (int i=0; i < sections.size();i++) serialiseSection(sections.get(i),identifier,i+1);
+          writer.endArray();
         }
         writer.endObject();
         writer.flush();
@@ -98,9 +102,13 @@ public class OntologyComplianceDocumentSerialiser {
         serialiseMetadata(s);
         if (s.getNoSubItems() > 0) {
           writer.writeName("hasPart").beginArray();
-          for (int i=0; i < s.getNoSubItems();i++) {
-            if (s.getSubItem(i) instanceof Section ) serialiseSection((Section)s.getSubItem(i),identifier,i+1);
-            else if (s.getSubItem(i) instanceof Paragraph ) serialiseParagraph((Paragraph)s.getSubItem(i),identifier,i+1);
+          List<ComplianceItem> subItems = s.getSubItems();
+          Collections.sort(subItems,new PartOrderer());
+          int i=0;
+          for (ComplianceItem subItem: subItems) {
+            if (subItem instanceof Section ) serialiseSection((Section)subItem,identifier,i+1);
+            else if (subItem instanceof Paragraph ) serialiseParagraph((Paragraph)subItem,identifier,i+1);
+            i++;
           }
           writer.endArray();
         }
@@ -127,9 +135,15 @@ public class OntologyComplianceDocumentSerialiser {
 
         if (p.getNoSubItems()> 0) {
           writer.writeName("hasPart").beginArray();
-          for (int i=0; i < p.getNoSubItems();i++) {
-            if (p.getSubItem(i) instanceof Table || p.getSubItem(i) instanceof Figure) serialiseInsert((Insert)p.getSubItem(i),identifier,i+1);
-            else if (p.getSubItem(i) instanceof Paragraph) serialiseParagraph((Paragraph)p.getSubItem(i),identifier,i+1);
+          
+          List<ComplianceItem> subItems = p.getSubItems();
+          Collections.sort(subItems,new PartOrderer());
+          int i=0;
+
+          for (ComplianceItem subItem: subItems) {
+            if (subItem instanceof Table || subItem instanceof Figure) serialiseInsert((Insert)subItem,identifier,i+1);
+            else if (subItem instanceof Paragraph) serialiseParagraph((Paragraph)subItem,identifier,i+1);
+            i++;
           }
           writer.endArray();
         }
@@ -146,7 +160,12 @@ public class OntologyComplianceDocumentSerialiser {
         if (i instanceof Table) {
             writer.writeName("$type").beginArray().writeString("Table").endArray();
             String actualIdent;
-            if (STATIC_ID_MODE) actualIdent = identifier+"_"+i.getMetaDataString("caption").split(":")[0].replace(" ","_").replace(".","_")+"Table";
+            if (STATIC_ID_MODE) {
+              String caption = i.getMetaDataString("caption");
+              if (caption == null) caption="";
+              actualIdent = identifier+"_"+caption.split(":")[0].replace(" ","_").replace(".","_")+"Table";
+            }
+
             else actualIdent = identifier+"_"+"Table"+tableCount;
             writer.writeString("$id",base+actualIdent.replaceAll(" ","_"));
             writer.writeString("identifier",actualIdent.replaceAll(" ","_"));
@@ -155,9 +174,9 @@ public class OntologyComplianceDocumentSerialiser {
             Table t=(Table)i;
             writer.writeName("hasPart").beginArray();
             int rows = 1;
-            if (t.getHeader()!=null) rows+=serialiseTableGroup(t.getHeader(),rows,actualIdent);
-            if (t.getBody()!=null) rows+=serialiseTableGroup(t.getBody(),rows,actualIdent);
-            if (t.getFooter()!=null) rows+=serialiseTableGroup(t.getFooter(),rows,actualIdent);
+            if (t.getHeader()!=null) rows+=serialiseTableGroup(t.getHeader(),actualIdent);
+            if (t.getBody()!=null) rows+=serialiseTableGroup(t.getBody(),actualIdent);
+            if (t.getFooter()!=null) rows+=serialiseTableGroup(t.getFooter(),actualIdent);
             writer.endArray();
             
         } else if (i instanceof Figure) {
@@ -177,29 +196,33 @@ public class OntologyComplianceDocumentSerialiser {
         writer.endObject();
     }
 
-    private static int serialiseTableGroup(TableGroup g, int rows,String id) {
+    private static int serialiseTableGroup(TableGroup g,String id) {
         LOGGER.trace("Serialising "+g);
-        for (int i=0; i < g.getNoRows();i++) {
-          Row r=g.getRow(i);
+        List<Row> rows = g.getRows();
+        Collections.sort(rows,new PartOrderer());
+        for (int i=0; i < rows.size();i++) {
+          Row r=rows.get(i);
           writer.beginObject();
           writer.writeName("$type").beginArray().writeString("Row").endArray();
           writer.writeString("identifier",id+"."+i+1);
           writer.writeString("$id",base+id+"."+(i+1));
           serialiseMetadata(r);
           writer.writeName("hasPart").beginArray();
-          for (int z=0; z< r.getNoCells();z++) {
+          List<Cell> cells = r.getCells();
+          Collections.sort(cells,new PartOrderer());
+          for (int z=0; z< cells.size();z++) {
             writer.beginObject();
             writer.writeName("$type").beginArray().writeString("Cell").endArray();
             writer.writeString("identifier",id+"."+z+1);
             writer.writeString("$id",base+id+"."+(i+1)+"."+(z+1));
-            serialiseMetadata(r.getCell(z));
-            serialiseInlineItems(r.getCell(z).getBody(),id+"."+i+"."+z);
+            serialiseMetadata(cells.get(z));
+            serialiseInlineItems(cells.get(z).getBody(),id+"."+i+"."+z);
             writer.endObject();
           }
           writer.endArray().endObject();
 
         }
-        return rows+g.getNoRows();
+        return g.getNoRows();
     }
 
     private static void serialiseInlineItems(Paragraph p,String id) {
@@ -208,10 +231,12 @@ public class OntologyComplianceDocumentSerialiser {
           //special case if just one inline item
           List<String> types = serialiseInlineItem(p.getInlineItem(0),id,1,true);
         } else {
+          List<InlineItem> inlineItems = p.getInlineItems();
+          Collections.sort(inlineItems,new InlinePartOrderer());
           writer.writeName("hasInlinePart").beginArray();
-          for (int k=0; k < p.getNoInlineItems();k++) {
+          for (int k=0; k < inlineItems.size();k++) {
             writer.beginObject();
-            List<String> types = serialiseInlineItem(p.getInlineItem(k),id,k+1,false);
+            List<String> types = serialiseInlineItem(inlineItems.get(k),id,k+1,false);
             writer.writeName("$type").beginArray();
             for (String t: types) writer.writeString(t);
             writer.endArray().endObject();
@@ -240,9 +265,11 @@ public class OntologyComplianceDocumentSerialiser {
           writer.writeString("identifier",id+"."+identString);
         }
         writer.writeName("hasInlinePart").beginArray();
-        for (int x=0; x < box.getNoSubItems();x++) {
+        List<InlineItem> inlineItems = box.getAllSubItems();
+        Collections.sort(inlineItems,new InlinePartOrderer());
+        for (int x=0; x < inlineItems.size();x++) {
           writer.beginObject();
-          List<String> innerTypes = serialiseInlineItem(box.getSubItem(x),id+"."+identString,x+1,false);
+          List<String> innerTypes = serialiseInlineItem(inlineItems.get(x),id+"."+identString,x+1,false);
           writer.writeName("$type").beginArray();
           for (String t: innerTypes) writer.writeString(t);
           writer.endArray();
@@ -281,7 +308,7 @@ public class OntologyComplianceDocumentSerialiser {
           }
           raseText+=" "+tag.getUnit();
          
-          System.out.println(tag.getProperty());
+          //System.out.println(tag.getProperty());
           AccordParser.AccordRulesContext tree = getTree(tag.getProperty());
 
           if (tree==null) {
@@ -633,8 +660,23 @@ class AccordExpressionWalker {
         case "/": return "CheckMethodOperator-division";
         case "*": return "CheckMethodOperator-multiplication";
         default:
-          System.out.println(op);
+          System.out.println("Missing Operator:"+op);
           return op;
       }
+    }
+}
+
+
+class PartOrderer implements Comparator<ComplianceItem> {
+  @Override
+    public int compare(ComplianceItem a, ComplianceItem b) {
+        return a.getMetaDataString("dcterms:identifier").compareTo(b.getMetaDataString("dcterms:identifier"));
+    }
+}
+
+class InlinePartOrderer implements Comparator<InlineItem> {
+  @Override
+    public int compare(InlineItem a, InlineItem b) {
+        return a.getId().compareTo(b.getId());
     }
 }

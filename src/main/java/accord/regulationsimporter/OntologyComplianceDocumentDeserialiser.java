@@ -30,6 +30,16 @@ public class OntologyComplianceDocumentDeserialiser {
   private OntologyComplianceDocumentDeserialiser() {
     
   }
+
+  private static <T> ArrayList<T> safeArrayList(Object o) {
+    if (o==null) return new ArrayList<T>();
+    if (o.getClass().getName().equals("java.util.ArrayList")) {
+      return (ArrayList<T>) o;
+    }
+    ArrayList newList = new ArrayList();
+    newList.add(o);
+    return newList;
+  }
   
   public static ComplianceDocument parseComplianceDocument(String docString) {
     try {
@@ -38,7 +48,7 @@ public class OntologyComplianceDocumentDeserialiser {
       ComplianceDocument document = new ComplianceDocument();
       parseMetaData(document,data);
       if (data.containsKey("hasPart")) {
-        ArrayList<Object> sections =(ArrayList<Object>)data.get("hasPart");
+        ArrayList<Object> sections =safeArrayList(data.get("hasPart"));
         for (int i=0; i < sections.size();i++) document.addSection(parseSection((HashMap<String,Object>)sections.get(i),document));
       }
       LOGGER.trace("Deserialising "+document);
@@ -53,9 +63,7 @@ public class OntologyComplianceDocumentDeserialiser {
     Section section=new Section(_parent);
     parseMetaData(section,data);
     List<InlineItem> inlineItems = new ArrayList<InlineItem>();
-    ArrayList<Object> types = new ArrayList<Object>();
-    if (! (data.get("$type") instanceof ArrayList))  types.add(data.get("$type"));
-    else types = (ArrayList<Object>)data.get("$type");
+    ArrayList<Object> types = safeArrayList(data.get("$type"));
     String type ="";
     if (types.contains("RequirementStatement")) type ="RequirementSection";
     if (types.contains("ApplicationStatement")) type ="ApplicationSection";
@@ -64,10 +72,11 @@ public class OntologyComplianceDocumentDeserialiser {
     section.setMetaData("raseType",type); 
 
     if (data.containsKey("hasPart")) {
-      ArrayList<Object> subItems =  (ArrayList<Object>)data.get("hasPart");
+      ArrayList<Object> subItems =  safeArrayList(data.get("hasPart"));
       for (int i=0; i < subItems.size();i++){
-        HashMap<String,Object> subItem = (HashMap<String,Object>)subItems.get(i);
-        if (((ArrayList)subItem.get("$type")).contains("DocumentSubdivision")) section.addSection(parseSection(subItem,section));
+        HashMap<String,Object> subItem = (HashMap<String,Object>)subItems.get(i);        
+        ArrayList<String> subTypes = safeArrayList(subItem.get("$type"));
+        if (subTypes.contains("DocumentSubdivision")) section.addSection(parseSection(subItem,section));
         else section.addParagraph(parseParagraph(subItem,section));
       }
     }
@@ -79,9 +88,7 @@ public class OntologyComplianceDocumentDeserialiser {
     Paragraph paragraph=new Paragraph(_parent);
     parseMetaData(paragraph,e);
     List<InlineItem> inlineItems = new ArrayList<InlineItem>();
-    ArrayList<Object> types = new ArrayList<Object>();
-    if (! (e.get("$type") instanceof ArrayList))  types.add(e.get("$type"));
-    else types = (ArrayList<Object>)e.get("$type");
+    ArrayList<Object> types = safeArrayList(e.get("$type"));
     if (e.containsKey("asText")) paragraph.setInlineItems(TextExtractor.extractStructure(e.get("asText").toString()));
     String type ="";
     if (types.contains("RequirementStatement")) type ="RequirementSection";
@@ -90,15 +97,17 @@ public class OntologyComplianceDocumentDeserialiser {
     if (types.contains("SelectionStatement")) type ="SelectionSection";
     paragraph.setMetaData("raseType",type); 
     if (e.containsKey("hasPart")) {
-      ArrayList<Object> parts =  (ArrayList<Object>)e.get("hasPart");
+      ArrayList<Object> parts =  safeArrayList(e.get("hasPart"));
       for (int i=0; i < parts.size();i++) {
         HashMap<String,Object> part = (HashMap<String,Object>)parts.get(i);
-        if (((ArrayList)part.get("$type")).contains("Container")) paragraph.addInsert(parseInsert(part,paragraph));
+        ArrayList<String> subTypes = safeArrayList(part.get("$type"));
+        
+        if (subTypes.contains("Container")) paragraph.addInsert(parseInsert(part,paragraph));
         else paragraph.addParagraph(parseParagraph(part,paragraph));
       }
     }
     if (e.containsKey("hasInlinePart")) {
-      ArrayList<Object> inLineParts =  (ArrayList<Object>)e.get("hasInlinePart");
+      ArrayList<Object> inLineParts =  safeArrayList(e.get("hasInlinePart"));
       for (int i=0; i < inLineParts.size();i++) inlineItems.add(parseInlineItem((HashMap<String,Object>)inLineParts.get(i)));
     }
     paragraph.setInlineItems(inlineItems);
@@ -107,9 +116,7 @@ public class OntologyComplianceDocumentDeserialiser {
   }
 
   private static InlineItem parseInlineItem(HashMap<String,Object> e){
-    ArrayList<Object> types = new ArrayList<Object>();
-    if (! (e.get("$type") instanceof ArrayList))  types.add(e.get("$type"));
-    else types = (ArrayList<Object>)e.get("$type");
+    ArrayList<Object> types = safeArrayList(e.get("$type"));
     if (e.containsKey("hasInlinePart"))
     {
        // is a RASE Box
@@ -119,7 +126,7 @@ public class OntologyComplianceDocumentDeserialiser {
       if (types.contains("ExceptionStatement")) type ="ExceptionSection";
       if (types.contains("SelectionStatement")) type ="SelectionSection";
       RASEBox box = new RASEBox(type,(String)e.get("identifier"));
-      ArrayList<Object> inLineParts =  (ArrayList<Object>)e.get("hasInlinePart");
+      ArrayList<Object> inLineParts =  safeArrayList(e.get("hasInlinePart"));
       for (int i=0; i < inLineParts.size();i++) box.addSubItem(parseInlineItem((HashMap<String,Object>)inLineParts.get(i)));
       return box;
     } else if (types.contains("RequirementStatement") || types.contains("ApplicationStatement") || types.contains("ExceptionStatement") || types.contains("SelectionStatement")) {
@@ -135,8 +142,12 @@ public class OntologyComplianceDocumentDeserialiser {
       else references ="";
       // now parse the rule
       if (e.containsKey("isOperationalizedBy")) {
-        String rule = parseRule((HashMap<String,Object>) e.get("isOperationalizedBy")); 
-        System.out.println(rule);
+        Object o = e.get("isOperationalizedBy");
+        if (o instanceof ArrayList) {
+          o = ((ArrayList)o).get(0);
+        }
+        String rule = parseRule((HashMap<String,Object>)o); 
+        //System.out.println(rule);
          tag = new RASETag(type,rule,"", "", "", ""+e.get("identifier"), ""+e.get("asText")+" ",references);
       } else  tag = new RASETag(type,"","", "", "", ""+e.get("identifier"), ""+e.get("asText")+" ",references);
       return tag;
@@ -153,8 +164,11 @@ public class OntologyComplianceDocumentDeserialiser {
       if (e.containsKey("hasComparator"))  operator=genOperator(""+e.get("hasComparator"));
       String unit = "";
       if (e.containsKey("hasUnit")) {
-        HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasUnit");
-        unit = inner.get("$id").toString().replace("units:",":");
+        if (e.get("hasUnit") instanceof HashMap) { 
+          HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasUnit");
+          unit = inner.get("$id").toString();
+        } else unit = (String)e.get("hasUnit");
+        unit = unit.replace("units:",":");
       }
       String target="";
       if (e.containsKey("hasNestedTarget")) {
@@ -170,42 +184,50 @@ public class OntologyComplianceDocumentDeserialiser {
               target = parseRule(inner);
             }
       } else if (e.containsKey("hasBSDDTarget")) {
-            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasBSDDTarget");
-            target = (""+inner.get("$id")).replace("terms:",":").replace("functions:",":");
+            if (e.get("hasBSDDTarget") instanceof ArrayList) {
+              e.put("hasBSDDTarget",((ArrayList<?>)e.get("hasBSDDTarget")).get(0));
+            }
+            if (e.get("hasBSDDTarget") instanceof HashMap) {
+              HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasBSDDTarget");
+              target = (""+inner.get("$id"));
+            } else target = (String)e.get("hasBSDDTarget");
+            target = target.replace("terms:",":").replace("functions:",":");
+
       } else if (e.containsKey("hasTarget")) {
             target = (""+e.get("hasTarget"));
       }
       String value="";
       if (e.containsKey("hasNestedValue")) {
-        if (e.get("hasNestedValue") instanceof ArrayList) { 
-          ArrayList<Object> params = (ArrayList<Object>) e.get("hasNestedValue");
-          if (operator==null) {
-            //function
-            String rule = target + "(";
-            boolean first = true;
-            for (Object p: params) {
-                if (!first) rule+=",";
-                rule +=parseRule((HashMap<String,Object>)p);
-                if (first) first = false;
-            }
-            rule+=")";
-            return rule;
-          } else {
-            // first order login operation
-            String rule = target + " " + operator; 
-            if (params.size() > 1) {
-              rule +="("+parseRule((HashMap<String,Object>)params.get(0))+")";
-            }
-            rule += " =>("+parseRule((HashMap<String,Object>)params.get(0))+")";
-            return rule;
+        ArrayList<Object> params =  safeArrayList(e.get("hasNestedValue"));
+        if (operator==null) {
+          //function
+          String rule = target + "(";
+          boolean first = true;
+          for (Object p: params) {
+              if (!first) rule+=",";
+              rule +=parseRule((HashMap<String,Object>)p);
+              if (first) first = false;
           }
+          rule+=")";
+          return rule;
+        } else if (operator.equals("exists") || operator.equals("not exists") || operator.equals("forall")) {
+          // first order login operation
+          String rule = target + " " + operator; 
+          if (params.size() > 1) {
+            rule +="("+parseRule((HashMap<String,Object>)params.get(0))+")";
+          }
+          rule += " =>("+parseRule((HashMap<String,Object>)params.get(0))+")";
+          return rule;
         } else {
-          HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasNestedValue");
-          value = parseRule(inner);
+         value = parseRule((HashMap<String,Object>)params.get(0));
         }
       } else if (e.containsKey("hasBSDDValue")) {
-            HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasBSDDValue");
-            value = (""+inner.get("$id")).replace("terms:",":").replace("functions:",":");
+            if (e.get("hasBSDDValue") instanceof HashMap) {
+              HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasBSDDValue");
+              value = (""+inner.get("$id"));
+            } else value = (String)e.get("hasBSDDValue");
+
+            value = value.replace("terms:",":").replace("functions:",":");
       } else if (e.containsKey("hasValue")) {
           value = (""+e.get("hasValue"));
           value = escapeString(value);
@@ -247,7 +269,7 @@ public class OntologyComplianceDocumentDeserialiser {
         case "CheckMethodOperator-multiplication": return "*";    
 
         default:
-          System.out.println(op);
+          System.out.println("Unknown OP:"+op);
           return op;
       }
 
@@ -255,6 +277,7 @@ public class OntologyComplianceDocumentDeserialiser {
 
   private static Insert parseInsert(HashMap<String,Object> e,ComplianceItem _parent){
       //get the actual thing not the container
+      if ( !(e.get("contains") instanceof HashMap)) return new Table(_parent);
       e = (HashMap<String,Object>)e.get("contains");
       if (e.containsKey("asText")) {
         //its an image
@@ -270,19 +293,19 @@ public class OntologyComplianceDocumentDeserialiser {
         TableBody tg = new TableBody(t);
         t.setBody(tg);
         if (e.containsKey("hasPart")) {
-          ArrayList<Object> listRows=(ArrayList<Object>)e.get("hasPart");
+          ArrayList<Object> listRows=safeArrayList(e.get("hasPart"));
           for (int i=0; i < listRows.size();i++) {
             HashMap<String,Object> rowData=(HashMap<String,Object>)(listRows.get(i));
             Row row=new Row(tg);
             parseMetaData(row,rowData);
             tg.addRow(row);
-            ArrayList<Object> listCells=(ArrayList<Object>)rowData.get("hasPart");
+            ArrayList<Object> listCells=safeArrayList(rowData.get("hasPart"));
             for (int x=0; x < listCells.size();x++) {
               HashMap<String,Object> cellData=(HashMap<String,Object>)(listCells.get(x));
               Cell c=new DataCell(row);
               parseMetaData(c,cellData);
               Paragraph p = new Paragraph(c);
-              ArrayList<Object> inLineParts =  (ArrayList<Object>)cellData.get("hasInlinePart");
+              ArrayList<Object> inLineParts =  safeArrayList(cellData.get("hasInlinePart"));
               List<InlineItem> inlineItems = new ArrayList<InlineItem>();
               if (cellData.containsKey("asText")) {
                 inlineItems.add(new InlineString("0",cellData.get("asText").toString()));
@@ -325,7 +348,7 @@ public class OntologyComplianceDocumentDeserialiser {
                 item.setMetaData("caption",""+data.get(mD));
                 break;
               case "coverage":
-                item.setMetaData("dcterms:coverage.temporal",""+data.get(mD));
+                item.setMetaData("dcterms:coverageSpatial",""+data.get(mD));
                 break;
               case "issued":
                 item.setMetaData("dcterms:dateCreated",""+data.get(mD));
