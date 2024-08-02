@@ -45,6 +45,7 @@ public class OntologyComplianceDocumentSerialiser {
     private static boolean _simpleRules;
     private static boolean _noExecution;
     private static String _filterPath;
+    private static boolean order;
 
     private OntologyComplianceDocumentSerialiser() {
       
@@ -61,7 +62,12 @@ public class OntologyComplianceDocumentSerialiser {
     // simple rules means we output the text of the rule not the nested structure
     // flat means we eliminate all nesting apart from those executable
     public static String serialise(ComplianceDocument document,String ontologyURI, boolean simpleRules, boolean noExecution, String filterPath) {
+      return serialise(document,ontologyURI,simpleRules,noExecution,filterPath,true);
+    }
+    
+    public static String serialise(ComplianceDocument document,String ontologyURI, boolean simpleRules, boolean noExecution, String filterPath,boolean _order) {
         LOGGER.trace("Serialising "+document);
+        order=_order;
         if (simpleRules) System.out.println("With Simple Rules");
         _simpleRules = simpleRules;
         _filterPath = filterPath;
@@ -88,7 +94,7 @@ public class OntologyComplianceDocumentSerialiser {
         if (document.getNoSections() > 0) {
           writer.writeName("hasPart").beginArray();
           List<Section> sections = document.getSections();
-          Collections.sort(sections,new PartOrderer());
+          if (order) Collections.sort(sections,new PartOrderer());
           for (int i=0; i < sections.size();i++) serialiseSection(sections.get(i),identifier,i+1);
           writer.endArray();
         }
@@ -116,7 +122,7 @@ public class OntologyComplianceDocumentSerialiser {
         if (s.getNoSubItems() > 0) {
           writer.writeName("hasPart").beginArray();
           List<ComplianceItem> subItems = s.getSubItems();
-          Collections.sort(subItems,new PartOrderer());
+          if (order) Collections.sort(subItems,new PartOrderer());
           int i=0;
           for (ComplianceItem subItem: subItems) {
             if (subItem instanceof Section ) serialiseSection((Section)subItem,identifier,i+1);
@@ -155,7 +161,7 @@ public class OntologyComplianceDocumentSerialiser {
           writer.writeName("hasPart").beginArray();
           
           List<ComplianceItem> subItems = p.getSubItems();
-          Collections.sort(subItems,new PartOrderer());
+          if (order) Collections.sort(subItems,new PartOrderer());
           int i=0;
 
           for (ComplianceItem subItem: subItems) {
@@ -217,7 +223,7 @@ public class OntologyComplianceDocumentSerialiser {
     private static int serialiseTableGroup(TableGroup g,String id) {
         LOGGER.trace("Serialising "+g);
         List<Row> rows = g.getRows();
-        Collections.sort(rows,new PartOrderer());
+        if (order) Collections.sort(rows,new PartOrderer());
         for (int i=0; i < rows.size();i++) {
           Row r=rows.get(i);
           writer.beginObject();
@@ -227,7 +233,7 @@ public class OntologyComplianceDocumentSerialiser {
           serialiseMetadata(r);
           writer.writeName("hasPart").beginArray();
           List<Cell> cells = r.getCells();
-          Collections.sort(cells,new PartOrderer());
+          if (order) Collections.sort(cells,new PartOrderer());
           for (int z=0; z< cells.size();z++) {
             writer.beginObject();
             writer.writeName("$type").beginArray().writeString("Cell").endArray();
@@ -250,7 +256,7 @@ public class OntologyComplianceDocumentSerialiser {
           List<String> types = serialiseInlineItem(p.getInlineItem(0),id,1,true);
         } else {
           List<InlineItem> inlineItems = p.getInlineItems();
-          Collections.sort(inlineItems,new InlinePartOrderer());
+          if (order) Collections.sort(inlineItems,new InlinePartOrderer());
           writer.writeName("hasInlinePart").beginArray();
           for (int k=0; k < inlineItems.size();k++) {
             writer.beginObject();
@@ -284,7 +290,7 @@ public class OntologyComplianceDocumentSerialiser {
         }
         writer.writeName("hasInlinePart").beginArray();
         List<InlineItem> inlineItems = box.getAllSubItems();
-        Collections.sort(inlineItems,new InlinePartOrderer());
+        if (order) Collections.sort(inlineItems,new InlinePartOrderer());
         for (int x=0; x < inlineItems.size();x++) {
           writer.beginObject();
           List<String> innerTypes = serialiseInlineItem(inlineItems.get(x),id+"."+identString,x+1,false);
@@ -690,7 +696,15 @@ class PartOrderer implements Comparator<ComplianceItem> {
   @Override
     public int compare(ComplianceItem a, ComplianceItem b) {
         if (a.getMetaDataString("dcterms:identifier") == null || b.getMetaDataString("dcterms:identifier") == null ) return -1;
-        return a.getMetaDataString("dcterms:identifier").compareTo(b.getMetaDataString("dcterms:identifier"));
+        try {
+          int aV = Integer.parseInt(a.getMetaDataString("dcterms:identifier"));
+          int bV = Integer.parseInt(b.getMetaDataString("dcterms:identifier"));
+          if (aV < bV) return -1;
+          if (aV==bV) return 0;
+          return 1;
+        } catch (Exception e) {
+          return a.getMetaDataString("dcterms:identifier").compareTo(b.getMetaDataString("dcterms:identifier"));
+        }
     }
 }
 
@@ -698,6 +712,14 @@ class InlinePartOrderer implements Comparator<InlineItem> {
   @Override
     public int compare(InlineItem a, InlineItem b) {
         if (a.getId() == null || b.getId() == null ) return -1;
-        return a.getId().compareTo(b.getId());
+         try {
+          int aV = Integer.parseInt(a.getId());
+          int bV = Integer.parseInt(b.getId());
+          if (aV < bV) return -1;
+          if (aV==bV) return 0;
+          return 1;
+        } catch (Exception e) {
+           return a.getId().compareTo(b.getId());
+        }
     }
 }
