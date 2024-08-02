@@ -143,7 +143,7 @@ public class RegulationsImporter {
 		} else if (outputFilename.endsWith(".yaml") || outputFilename.endsWith(".yaml-flat") ||outputFilename.endsWith(".nq") || outputFilename.endsWith(".jsonld") || outputFilename.endsWith(".ttl") ) {
 
 			String documentName = document.getMetaDataString("dcterms:title").replaceAll("[^A-Za-z0-9]", "");
-			String data = OntologyComplianceDocumentSerialiser.serialise(document,documentName,Arrays.asList(flags).contains("simpleRules"));
+			String data = OntologyComplianceDocumentSerialiser.serialise(document,documentName,Arrays.asList(flags).contains("simpleRules"),false,null);
 			JsonDocument json = null;
 			try {
 				json=JsonDocument.of(new ByteArrayInputStream(data.getBytes()));

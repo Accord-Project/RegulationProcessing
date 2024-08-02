@@ -43,17 +43,28 @@ public class OntologyComplianceDocumentSerialiser {
     private static int tableCount=1;
     private static String base ="";
     private static boolean _simpleRules;
+    private static boolean _noExecution;
+    private static String _filterPath;
 
     private OntologyComplianceDocumentSerialiser() {
       
     }
 
+    private static boolean filterPath (String identifier, String path) {
+      if (identifier == null || path == null) return false;
+      if (path.equals(identifier)) return false;
+      path=path+".";
+      if (!path.startsWith(identifier) && !identifier.startsWith(path)) return true;
+      return false;
+    }
+
     // simple rules means we output the text of the rule not the nested structure
     // flat means we eliminate all nesting apart from those executable
-    public static String serialise(ComplianceDocument document,String ontologyURI, boolean simpleRules) {
+    public static String serialise(ComplianceDocument document,String ontologyURI, boolean simpleRules, boolean noExecution, String filterPath) {
         LOGGER.trace("Serialising "+document);
         if (simpleRules) System.out.println("With Simple Rules");
         _simpleRules = simpleRules;
+        _filterPath = filterPath;
         Genson genson=new GensonBuilder().create();
         ByteArrayOutputStream outputStream=new ByteArrayOutputStream();
         writer=genson.createWriter(outputStream);
@@ -88,11 +99,13 @@ public class OntologyComplianceDocumentSerialiser {
 
     private static void serialiseSection(Section s, String identifier, int newNumber) {
         LOGGER.trace("Serialising "+s);
-        writer.beginObject();
         if (STATIC_ID_MODE && s.hasMetaData("dcterms:identifier") && identifier.equals("")) identifier = s.getMetaDataString("dcterms:identifier");
         else if (STATIC_ID_MODE && s.hasMetaData("dcterms:identifier")) identifier = identifier + "." +s.getMetaDataString("dcterms:identifier");
         else if (identifier.equals("")) identifier = ""+newNumber;
         else identifier = identifier+"."+newNumber;
+        boolean skip = filterPath(identifier,_filterPath);
+        if (skip) return;
+        writer.beginObject();
         writer.writeString("$id",base+identifier);
         writer.writeString("identifier",identifier);
         writer.writeName("$type").beginArray().writeString("DocumentSubdivision");
@@ -117,6 +130,15 @@ public class OntologyComplianceDocumentSerialiser {
   
     private static void serialiseParagraph(Paragraph p,String identifier, int newNumber) {
         LOGGER.trace("Serialising "+p);
+        
+        if (STATIC_ID_MODE && p.hasMetaData("dcterms:identifier") && identifier.equals("")) identifier = p.getMetaDataString("dcterms:identifier");
+        else if (STATIC_ID_MODE && p.hasMetaData("dcterms:identifier")) identifier = identifier + "." +p.getMetaDataString("dcterms:identifier");
+        else if (identifier.equals("")) identifier = ""+newNumber;
+        else identifier = identifier +"."+newNumber;
+        
+        boolean skip = filterPath(identifier,_filterPath);
+        if (skip) return;
+        
         writer.beginObject();
         serialiseMetadata(p);
         writer.writeName("$type").beginArray();
@@ -125,10 +147,6 @@ public class OntologyComplianceDocumentSerialiser {
         if (p.hasMetaData("raseType")) writer.writeString(p.getMetaDataString("raseType").replace("Section","Statement"));
         writer.endArray();
         
-        if (STATIC_ID_MODE && p.hasMetaData("dcterms:identifier") && identifier.equals("")) identifier = p.getMetaDataString("dcterms:identifier");
-        else if (STATIC_ID_MODE && p.hasMetaData("dcterms:identifier")) identifier = identifier + "." +p.getMetaDataString("dcterms:identifier");
-        else if (identifier.equals("")) identifier = ""+newNumber;
-        else identifier = identifier +"."+newNumber;
         writer.writeString("$id",base+identifier);
         writer.writeString("identifier",identifier);
         serialiseInlineItems(p,identifier);
@@ -316,17 +334,18 @@ public class OntologyComplianceDocumentSerialiser {
             tree = getTree(raseText);
           }
 
-          writer.writeName("isOperationalizedBy");
-          if (!_simpleRules) AccordExpressionWalker.parse(tree,writer,base+id+"."+ident+"_"+"method");
-          else {
-            writer.beginObject();
-            writer.writeName("$type").beginArray().writeString("DeclarativeCheckMethod").endArray();
-            writer.writeString("$type","DeclarativeCheckMethod");
-            writer.writeString("$id",base+id+"."+ident+"_"+"method");
-            writer.writeString("asText",tag.getProperty());
-            writer.endObject();
+          if (!_noExecution) {
+            writer.writeName("isOperationalizedBy");
+            if (!_simpleRules) AccordExpressionWalker.parse(tree,writer,base+id+"."+ident+"_"+"method");
+            else {
+              writer.beginObject();
+              writer.writeName("$type").beginArray().writeString("DeclarativeCheckMethod").endArray();
+              writer.writeString("$type","DeclarativeCheckMethod");
+              writer.writeString("$id",base+id+"."+ident+"_"+"method");
+              writer.writeString("asText",tag.getProperty());
+              writer.endObject();
+            }
           }
-
          
         }
 
@@ -670,6 +689,7 @@ class AccordExpressionWalker {
 class PartOrderer implements Comparator<ComplianceItem> {
   @Override
     public int compare(ComplianceItem a, ComplianceItem b) {
+        if (a.getMetaDataString("dcterms:identifier") == null || b.getMetaDataString("dcterms:identifier") == null ) return -1;
         return a.getMetaDataString("dcterms:identifier").compareTo(b.getMetaDataString("dcterms:identifier"));
     }
 }
@@ -677,6 +697,7 @@ class PartOrderer implements Comparator<ComplianceItem> {
 class InlinePartOrderer implements Comparator<InlineItem> {
   @Override
     public int compare(InlineItem a, InlineItem b) {
+        if (a.getId() == null || b.getId() == null ) return -1;
         return a.getId().compareTo(b.getId());
     }
 }
