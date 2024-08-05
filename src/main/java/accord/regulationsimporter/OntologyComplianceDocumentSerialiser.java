@@ -29,6 +29,7 @@ import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import java.util.Comparator;
 import java.util.Collections;
+import java.util.HashSet;
 
 
 /**
@@ -46,6 +47,7 @@ public class OntologyComplianceDocumentSerialiser {
     private static boolean _noExecution;
     private static String _filterPath;
     private static boolean order;
+      private static HashSet<String> usedIds = new HashSet<String>(); 
 
     private OntologyComplianceDocumentSerialiser() {
       
@@ -113,6 +115,8 @@ public class OntologyComplianceDocumentSerialiser {
         if (skip) return;
         writer.beginObject();
         writer.writeString("$id",base+identifier);
+        if (usedIds.contains(identifier)) System.out.println("Duplicate ID:"+identifier);
+        else usedIds.add(identifier);
         writer.writeString("identifier",identifier);
         writer.writeName("$type").beginArray().writeString("DocumentSubdivision");
         if (s.hasMetaData("raseType")) writer.writeString(s.getMetaDataString("raseType").replace("Section","Statement"));
@@ -154,6 +158,8 @@ public class OntologyComplianceDocumentSerialiser {
         writer.endArray();
         
         writer.writeString("$id",base+identifier);
+        if (usedIds.contains(identifier)) System.out.println("Duplicate ID:"+identifier);
+        else usedIds.add(identifier);
         writer.writeString("identifier",identifier);
         serialiseInlineItems(p,identifier);
 
@@ -192,6 +198,8 @@ public class OntologyComplianceDocumentSerialiser {
 
             else actualIdent = identifier+"_"+"Table"+tableCount;
             writer.writeString("$id",base+actualIdent.replaceAll(" ","_"));
+            if (usedIds.contains(actualIdent.replaceAll(" ","_"))) System.out.println("Duplicate ID:"+actualIdent.replaceAll(" ","_"));
+            else usedIds.add(actualIdent.replaceAll(" ","_"));
             writer.writeString("identifier",actualIdent.replaceAll(" ","_"));
             tableCount++;
             serialiseMetadata(i);
@@ -280,11 +288,15 @@ public class OntologyComplianceDocumentSerialiser {
         else if (box.getType() == RASEBox.EXCEPTION_SECTION) types.add("ExceptionStatement");
         else if (box.getType() == RASEBox.SELECTION_SECTION) types.add("SelectionStatement");
         String identString = ""+ident;
-        if (i.getId()!=null) {
+        if (i.getId()!=null && !i.getId().equals("")) {
           writer.writeString("$id",base+id+"."+i.getId());
+           if (usedIds.contains(id+"."+i.getId())) System.out.println("Duplicate ID:"+id+"."+i.getId());
+          else usedIds.add(id+"."+i.getId());
           writer.writeString("identifier",id+"."+i.getId());
           identString = i.getId();
         } else {
+           if (usedIds.contains(base+id+"."+identString)) System.out.println("AADuplicate ID:"+base+id+"."+identString);
+          else usedIds.add(base+id+"."+identString);
           writer.writeString("$id",base+id+"."+identString);
           writer.writeString("identifier",id+"."+identString);
         }
