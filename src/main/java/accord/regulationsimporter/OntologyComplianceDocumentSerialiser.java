@@ -321,7 +321,7 @@ public class OntologyComplianceDocumentSerialiser {
         else if (tag.getType() == RASETag.APPLICATION) types.add("ApplicationStatement");
         else if (tag.getType() == RASETag.EXCEPTION) types.add("ExceptionStatement");
         else if (tag.getType() == RASETag.SELECTION) types.add("SelectionStatement");
-        writer.writeString("asText",tag.getBody());
+        writer.writeString("asText",tag.getBody().trim());
         if (i.getId()!=null) {
           writer.writeString("$id",base+id+"."+i.getId());
           writer.writeString("identifier",id+"."+i.getId());

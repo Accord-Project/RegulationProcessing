@@ -40,13 +40,17 @@ import org.apache.jena.riot.RDFLanguages;
 import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFParser;
 import org.apache.jena.query.Dataset;
+import com.github.bjansen.ssv.SwaggerValidator;
+import java.io.InputStreamReader;
+import com.github.fge.jsonschema.core.report.ProcessingReport;
+import com.github.fge.jsonschema.core.exceptions.ProcessingException;
 
 public class RegulationsImporter {
 
 
 	private static String ONTOLOGY_URI="https://data.accordproject.eu/";
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws IOException, ProcessingException {
 		if (args.length < 1) {
 			System.out.println("Please provie filename to import");
 			System.exit(1);
@@ -144,7 +148,14 @@ public class RegulationsImporter {
 
 			String documentName = document.getMetaDataString("dcterms:title").replaceAll("[^A-Za-z0-9]", "");
 			String data = OntologyComplianceDocumentSerialiser.serialise(document,documentName,Arrays.asList(flags).contains("simpleRules"),false,null,false);
-			JsonDocument json = null;
+			SwaggerValidator validator = SwaggerValidator.forYamlSchema(new InputStreamReader(RegulationsImporter.class.getClassLoader().getResourceAsStream("BuildingCodesAndRules.yaml")));
+			ProcessingReport report = validator.validate(data, "/components/schemas/BCRL");
+            if (report.isSuccess()) {
+            	System.out.println("FAILED to validate");
+            	System.exit(1);
+            }
+
+            JsonDocument json = null;
 			try {
 				json=JsonDocument.of(new ByteArrayInputStream(data.getBytes()));
 				if (outputFilename.endsWith(".yaml-flat")) {

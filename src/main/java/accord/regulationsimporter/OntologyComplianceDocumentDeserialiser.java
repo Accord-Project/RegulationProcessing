@@ -175,7 +175,7 @@ public class OntologyComplianceDocumentDeserialiser {
             if (e.get("hasNestedTarget") instanceof ArrayList) { 
                ArrayList<Object> params = (ArrayList<Object>) e.get("hasNestedTarget");
                for (Object p: params) {
-                  HashMap<String,Object> inner = (HashMap<String,Object>)e.get("hasNestedTarget");
+                  HashMap<String,Object> inner = (HashMap<String,Object>)p;
                   target = parseRule(inner);
                   break;
                }
