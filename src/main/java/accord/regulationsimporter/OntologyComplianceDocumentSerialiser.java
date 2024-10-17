@@ -119,7 +119,7 @@ public class OntologyComplianceDocumentSerialiser {
         else usedIds.add(identifier);
         writer.writeString("identifier",identifier);
         writer.writeName("$type").beginArray().writeString("DocumentSubdivision");
-        if (s.hasMetaData("raseType")) writer.writeString(s.getMetaDataString("raseType").replace("Section","Statement"));
+        if (s.hasMetaData("raseType") && !s.getMetaDataString("raseType").equals("")) writer.writeString(s.getMetaDataString("raseType").replace("Section","Statement"));
         writer.endArray();
        
         serialiseMetadata(s);
@@ -154,7 +154,7 @@ public class OntologyComplianceDocumentSerialiser {
         writer.writeName("$type").beginArray();
         if (p.getNoParagraphs()==0) writer.writeString("Statement");
         else writer.writeString("ChecklistStatement");
-        if (p.hasMetaData("raseType")) writer.writeString(p.getMetaDataString("raseType").replace("Section","Statement"));
+        if (p.hasMetaData("raseType") && !p.getMetaDataString("raseType").equals("")) writer.writeString(p.getMetaDataString("raseType").replace("Section","Statement"));
         writer.endArray();
         
         writer.writeString("$id",base+identifier);
@@ -323,9 +323,19 @@ public class OntologyComplianceDocumentSerialiser {
         else if (tag.getType() == RASETag.SELECTION) types.add("SelectionStatement");
         writer.writeString("asText",tag.getBody().trim());
         if (i.getId()!=null) {
-          writer.writeString("$id",base+id+"."+i.getId());
-          writer.writeString("identifier",id+"."+i.getId());
+          if (usedIds.contains(id+"."+i.getId())) {
+             writer.writeString("$id",base+id+"."+ident);
+             writer.writeString("identifier",id+"."+ident);
+          }
+          else {
+            usedIds.add(id+"."+i.getId());
+            writer.writeString("$id",base+id+"."+i.getId());
+            writer.writeString("identifier",id+"."+i.getId());
+          }
+        
         } else {
+          if (usedIds.contains(id+"."+ident)) System.out.println("BBDuplicate ID:"+id+"."+ident);
+          else usedIds.add(id+"."+ident);
           writer.writeString("$id",base+id+"."+ident);
           writer.writeString("identifier",id+"."+ident);
         }
@@ -371,6 +381,8 @@ public class OntologyComplianceDocumentSerialiser {
       else if (i instanceof InlineString) {
         InlineString str = (InlineString) i;
         if (!singular) {
+          if (usedIds.contains(id+"."+ident)) System.out.println("Duplicate ID:"+id+"."+ident);
+          else usedIds.add(id+"."+ident);
           writer.writeString("$id",base+id+"."+ident);
           writer.writeString("identifier",id+"."+ident);
         }
@@ -622,7 +634,7 @@ class AccordExpressionWalker {
         writer.writeString("$id",id);
         writer.writeString("identifier",id.substring(id.lastIndexOf("/")+1));
         AccordParser.FunctionContext context = ctx.function();
-        writer.writeString("executes").beginObject();
+        writer.writeName("executes").beginObject();
         writer.writeName("$type").beginArray().writeString("$id").endArray();
         writer.writeString("$id","functions:"+context.variable().getText().replace(":",""));
         writer.endObject();
@@ -639,7 +651,6 @@ class AccordExpressionWalker {
               }
               if (ct.value() != null)  {
                 writer.beginObject();
-                writer.writeString("identifier","");
                 writer.writeString("$id",id+"."+i);
                 AccordParser.ValueContext ct2 = ct.value();
                 if (ct2.boolean_() !=  null) {
