@@ -23,7 +23,7 @@ export function operatorToString(input: Operator) : string {
 	 	case Operator.NOTEQUALS:
 	 		return "!=";
 	 	case Operator.EXISTS:
-	 		return "!=";	
+	 		return "exists";	
 		case Operator.NOTEXISTS:
 			return "not exists";	
 		case Operator.FORALL:

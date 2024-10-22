@@ -31,3 +31,13 @@ export function parseRASEType(inputs:Array<string>) {
 	}
     return undefined;
 }
+
+export function raseTypeToString(input: RASEType) {
+		switch(input) {
+	        case RASEType.REQUIREMENT: return "REQUIREMENT";
+	        case RASEType.APPLICATION: return "APPLICATION";
+	        case RASEType.SELECTION: return "SELECTION";
+	        case RASEType.EXCEPTION: return "EXCEPTION";
+	    }
+	
+}

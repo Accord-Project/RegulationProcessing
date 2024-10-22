@@ -1,10 +1,10 @@
-export { Operator } from "./Operator.ts"
-export { operatorToString } from "./Operator.ts"
-export { stringToOperator } from "./Operator.ts"
+export { Operator } from "./Operator"
+export { operatorToString } from "./Operator"
+export { stringToOperator } from "./Operator"
+export {BCRLType, RASEType,raseTypeToString} from "./BCRLItem"
 
-
-import { bcrlStringToOperator } from "./Operator.ts"
-import {BCRLType, RASEType,parseRASEType} from "./BCRLItem.js"
+import { bcrlStringToOperator } from "./Operator"
+import {BCRLType, RASEType,parseRASEType} from "./BCRLItem"
 
 
 export async function parseBCRL(url: string) : Array<BCRLItem> {
