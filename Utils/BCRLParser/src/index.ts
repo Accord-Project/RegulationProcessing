@@ -61,15 +61,15 @@ function parseBCRLExpression(expression: object) {
 	if (expression.hasBSDDValue != undefined) resultExpression.value=expression.hasBSDDValue["$id"];
 	if (expression.hasTarget != undefined ) resultExpression.target = expression.hasTarget;
 	if (expression.hasBSDDTarget != undefined) resultExpression.target = expression.hasBSDDTarget["$id"];
-	if (expression.hasNestedValue != undefined && typeof expression.hasNestedValue === 'array') {
+	if (expression.hasNestedValue != undefined && Array.isArray(expression.hasNestedValue)) {
 		resultExpression.value = [];
 		for (const subExpression of expression.hasNestedValue) resultExpression.value.push(parseBCRLExpression(subExpression));
-	} else if (expression.hasNestedValue != undefined && typeof expression.hasNestedValue === 'object') resultExpression.value = [parseBCRLExpression(expression.hasNestedValue)];
+	} else if (expression.hasNestedValue != undefined) resultExpression.value = [parseBCRLExpression(expression.hasNestedValue)];
 
-	if (expression.hasNestedTarget != undefined && typeof expression.hasNestedTarget === 'array') {
+	if (expression.hasNestedTarget != undefined && Array.isArray(expression.hasNestedTarget)) {
 		resultExpression.target = [];
 		for (const subExpression of expression.hasNestedTarget) resultExpression.target.push(parseBCRLExpression(subExpression));
-	} else if (expression.hasNestedTarget != undefined && typeof expression.hasNestedTarget === 'object') resultExpression.target = [parseBCRLExpression(expression.hasNestedTarget)];
+	} else if (expression.hasNestedTarget != undefined ) resultExpression.target = [parseBCRLExpression(expression.hasNestedTarget)];
 	
 	return resultExpression;
 }
