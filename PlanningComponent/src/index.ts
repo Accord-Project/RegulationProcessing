@@ -1,8 +1,8 @@
 import {PlanningInitialiser} from "./PlanningInitialiser"
 import {parseBCRL, BCRLType, RASEType, BCRLExpression, raseTypeToString, BCRLItem, RASEType, operatorToString,Operator} from "bcrlparser"
 import {bsddLookup} from "./BSDDLookup"
-import {ResultSet, IDResult} from "./ResultSet"
-import {callResultsAPI} from "./ResultsAPI"
+import {ResultSet, IDResult,ResponseResult} from "./ResultSet"
+import {callResultsAPI,getValueResultsAPI} from "./ResultsAPI"
 
 console.log("Starting Planning Component");
 
@@ -93,13 +93,38 @@ async function executeBCRL(bcrl: BCRLExpression, idSet: Array<string>, indent: n
 			result.resultSet = result.resultSet.concat(otherResult.resultSet);
 		}
 		results=results1;
-	} else if (bcrl.operator == Operator.ADD || bcrl.operator == Operator.SUBSTRACT || bcrl.operator == Operator.DIVIDE || bcrl.operator == Operator.MULTIPLICATION) {
-		console.log("[Error] "+operatorToString(bcrl.operator) +" Not supported yet")
 	} else {
-		console.log(indentedString+":"+bcrl.target);//+operatorToString(bcrl.operator)+bcrl.value);
+		if (bcrl.operator == Operator.ADD || bcrl.operator == Operator.SUBSTRACT || bcrl.operator == Operator.DIVIDE || bcrl.operator == Operator.MULTIPLICATION) {
+			console.log("[Error] Not expecting one of these operators here");
+			return [];
+		}
+		if (Array.isArray(bcrl.target)) {
+			if (bcrl.target.length > 1) {
+				console.log("[Error] Multi Object Target not supported yet")
+				return [];
+			}
+			const innerTarget = bcrl.target[0];
+			if (innerTarget.operator == Operator.ADD || innerTarget.operator == Operator.SUBSTRACT || innerTarget.operator == Operator.DIVIDE || innerTarget.operator == Operator.MULTIPLICATION) {
+				 const valueResponse = await getValueResultsAPI(bsddLookup(regulation,innerTarget.target.replace("terms:","")),innerTarget.target.replace("terms:",""),idSet,innerTarget.operator,innerTarget.value,innerTarget.unit,identifier,additionalData, models);
+			} else {
+				console.log("[Error] Unsupported Operator in  Object Target")
+			}
+			
+		
+
+		}
+		if (Array.isArray(bcrl.value)) {
+			console.log("[Error] Object Value not supported yet")
+			return [];
+		}
+		console.log(indentedString+":-"+JSON.stringify(bcrl));//+operatorToString(bcrl.operator)+bcrl.value);
 		results = await callResultsAPI(bsddLookup(regulation,bcrl.target.replace("terms:","")),bcrl.target.replace("terms:",""),idSet,bcrl.operator,bcrl.value,bcrl.unit,identifier,additionalData, models);
 	}
 	return results;
+}
+
+function isObject(x: any) {
+	return typeof x === 'object' && !Array.isArray(x) && x !== null
 }
 
 function indentString(num:number):string {
@@ -110,7 +135,7 @@ function indentString(num:number):string {
 
 function mergeIDset(a : Array<IDResult> , b: Array<IDResult>) {
 	for (const idResult of b) {
-		const foundItem = a.fine(x => x.id==idResult.id);
+		const foundItem = a.find(x => x.id==idResult.id);
 		if (foundItem != undefined){
 			foundItem.resultSet = foundItem.resultSet.concat(idResult.resultSet);
 			foundItem.result = idResult.result;

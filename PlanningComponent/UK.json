@@ -1,0 +1,6 @@
+{
+	"models":[{"URL":"./models/accord_uk_demo_post.ifc"}],
+	"regulations":["https://regulations.accordproject.eu/UK/Eurocode3"],
+	"additionalData":{},
+	"entityIds":[]
+}

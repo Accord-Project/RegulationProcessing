@@ -1,0 +1,6 @@
+{
+	"models":[{"URL":"http://virtuoarc.salleurl.edu/accord/Cadastre.gml"},{"URL":"http://virtuoarc.salleurl.edu/accord/POUM.gml"},{"URL":"http://virtuoarc.salleurl.edu/accord/Topographic.gml"}],
+	"regulations":["https://regulations.accordproject.eu/ES/Cutdown"],
+	"additionalData":{},
+	"entityIds":["8003738DG7170S"]
+}
