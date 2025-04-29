@@ -1,0 +1,294 @@
+---
+'@base': https://regulations.accordproject.eu/
+'@context':
+- https://w3id.org/lbd/aec3po/aec3po.jsonld
+- terms: https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/
+  functions: https://functions.accordproject.eu/
+$type:
+- Document
+subject: ANY
+coverage: EU
+title: Eurocode EN 1993-1-1
+issued: 2015-06-03
+identifier: Eurocode_EN_1993-1-1
+$id: UK/Eurocode_EN_1993-1-1
+hasPart:
+- $id: UK/Eurocode_EN_1993-1-1/1
+  identifier: "1"
+  $type:
+  - DocumentSubdivision
+  hasPart:
+  - $type:
+    - ChecklistStatement
+    $id: UK/Eurocode_EN_1993-1-1/1.1
+    identifier: "1.1"
+    hasPart:
+    - $type:
+      - ChecklistStatement
+      $id: UK/Eurocode_EN_1993-1-1/1.1.1
+      identifier: 1.1.1
+      hasPart:
+      - $type:
+        - ChecklistStatement
+        - RequirementStatement
+        $id: UK/Eurocode_EN_1993-1-1/1.1.1.1
+        identifier: 1.1.1.1
+        hasPart:
+        - $type:
+          - Statement
+          $id: UK/Eurocode_EN_1993-1-1/1.1.1.1.1
+          identifier: 1.1.1.1.1
+          hasInlinePart:
+          - $id: UK/Eurocode_EN_1993-1-1/1.1.1.1.1.1
+            identifier: 1.1.1.1.1.1
+            asText: The design value of the bending moment MEdat each;
+            $type:
+            - Statement
+          - asText: cross-section
+            $id: UK/Eurocode_EN_1993-1-1/1.1.1.1.1.2
+            identifier: 1.1.1.1.1.2
+            isOperationalizedBy:
+              $id: UK/Eurocode_EN_1993-1-1/1.1.1.1.1.2_method
+              identifier: 1.1.1.1.1.2_method
+              hasBSDDTarget:
+                $id: terms:type
+                $type:
+                - $id
+              hasComparator: CheckMethodComparator-eq
+              hasBSDDValue:
+                $id: terms:CrossSection
+                $type:
+                - $id
+              $type:
+              - CategoryCheckMethod
+            $type:
+            - CheckStatement
+            - ApplicationStatement
+          - $id: UK/Eurocode_EN_1993-1-1/1.1.1.1.1.3
+            identifier: 1.1.1.1.1.3
+            asText: shall satisfy
+            $type:
+            - Statement
+          - asText: "Med / Mc,Rd <= 1.0"
+            $id: UK/Eurocode_EN_1993-1-1/1.1.1.1.1.4
+            identifier: 1.1.1.1.1.4
+            isOperationalizedBy:
+              $id: UK/Eurocode_EN_1993-1-1/1.1.1.1.1.4_method
+              identifier: 1.1.1.1.1.4_method
+              hasNestedTarget:
+              - hasBSDDTarget:
+                  $id: terms:MEd
+                  $type:
+                  - $id
+                hasBSDDValue:
+                  $id: terms:McRd
+                  $type:
+                  - $id
+                $type:
+                - CategoryCheckMethod
+                hasOperator: CheckMethodOperator-division
+                $id: UK/Eurocode_EN_1993-1-1/1.1.1.1.1.4_method.1
+                identifier: 1.1.1.1.1.4_method.1
+              hasComparator: CheckMethodComparator-le
+              $type:
+              - NumericalCheckMethod
+              hasValue: "1"
+            $type:
+            - CheckStatement
+            - RequirementStatement
+          - $id: UK/Eurocode_EN_1993-1-1/1.1.1.1.1.5
+            identifier: 1.1.1.1.1.5
+            asText: "where Mc,Rdis determined considering fastener holes."
+            $type:
+            - Statement
+        - $type:
+          - Statement
+          $id: UK/Eurocode_EN_1993-1-1/1.1.1.1.2
+          identifier: 1.1.1.1.2
+          asText: "The design resistance for bending about one principal axis of a cross-section is determined as follows:; Mc,Rd= Mpl,Rd  = Wplfy/M0 for Class 1 cross sections"
+  - $type:
+    - ChecklistStatement
+    $id: UK/Eurocode_EN_1993-1-1/1.2
+    identifier: "1.2"
+    hasPart:
+    - $type:
+      - ChecklistStatement
+      $id: UK/Eurocode_EN_1993-1-1/1.2.1
+      identifier: 1.2.1
+      hasPart:
+      - $type:
+        - ChecklistStatement
+        - RequirementStatement
+        $id: UK/Eurocode_EN_1993-1-1/1.2.1.1
+        identifier: 1.2.1.1
+        hasPart:
+        - $type:
+          - Statement
+          $id: UK/Eurocode_EN_1993-1-1/1.2.1.1.1
+          identifier: 1.2.1.1.1
+          hasInlinePart:
+          - $id: UK/Eurocode_EN_1993-1-1/1.2.1.1.1.1
+            identifier: 1.2.1.1.1.1
+            asText: The design value of the shear force VEdat each;
+            $type:
+            - Statement
+          - asText: Cross section
+            $id: UK/Eurocode_EN_1993-1-1/1.2.1.1.1.1
+            identifier: 1.2.1.1.1.1
+            isOperationalizedBy:
+              $id: UK/Eurocode_EN_1993-1-1/1.2.1.1.1.2_method
+              identifier: 1.2.1.1.1.2_method
+              hasBSDDTarget:
+                $id: terms:type
+                $type:
+                - $id
+              hasComparator: CheckMethodComparator-eq
+              hasBSDDValue:
+                $id: terms:CrossSection
+                $type:
+                - $id
+              $type:
+              - CategoryCheckMethod
+            $type:
+            - CheckStatement
+            - ApplicationStatement
+          - $id: UK/Eurocode_EN_1993-1-1/1.2.1.1.1.3
+            identifier: 1.2.1.1.1.3
+            asText: shall satisfy
+            $type:
+            - Statement
+          - asText: "VEd/ Vc,Rd <= 1.0 where Vc,Rdis the design shear resistance;"
+            $id: UK/Eurocode_EN_1993-1-1/1.2.1.1.1.4
+            identifier: 1.2.1.1.1.4
+            isOperationalizedBy:
+              $id: UK/Eurocode_EN_1993-1-1/1.2.1.1.1.4_method
+              identifier: 1.2.1.1.1.4_method
+              hasNestedTarget:
+              - hasBSDDTarget:
+                  $id: terms:VEd
+                  $type:
+                  - $id
+                hasBSDDValue:
+                  $id: terms:VcRd
+                  $type:
+                  - $id
+                $type:
+                - CategoryCheckMethod
+                hasOperator: CheckMethodOperator-division
+                $id: UK/Eurocode_EN_1993-1-1/1.2.1.1.1.4_method.1
+                identifier: 1.2.1.1.1.4_method.1
+              hasComparator: CheckMethodComparator-le
+              $type:
+              - NumericalCheckMethod
+              hasValue: "1"
+            $type:
+            - CheckStatement
+            - RequirementStatement
+          - $id: UK/Eurocode_EN_1993-1-1/1.2.1.1.1.5
+            identifier: 1.2.1.1.1.5
+            asText: "For plasticdesign Vc,Rdis the design plastic shear resistance Vpl,Rdas given in (2). In the absence of torsion the design plastic shear resistance is given by: Vpl,Rd= Av(fy3)/M0, where Av is the shear area. The shear area may be taken as follows:a) rolled I and H sections, load parallel to the web: A - 2btf+ (tw+ 2r)tf but not less than hwtw"
+            $type:
+            - Statement
+  - $type:
+    - ChecklistStatement
+    $id: UK/Eurocode_EN_1993-1-1/1.3
+    identifier: "1.3"
+    hasPart:
+    - $type:
+      - ChecklistStatement
+      $id: UK/Eurocode_EN_1993-1-1/1.3.1
+      identifier: 1.3.1
+      hasPart:
+      - $type:
+        - ChecklistStatement
+        - RequirementStatement
+        $id: UK/Eurocode_EN_1993-1-1/1.3.1.1
+        identifier: 1.3.1.1
+        hasPart:
+        - $type:
+          - Statement
+          $id: UK/Eurocode_EN_1993-1-1/1.3.1.1.1
+          identifier: 1.3.1.1.1
+          hasInlinePart:
+          - asText: A compression member
+            $id: UK/Eurocode_EN_1993-1-1/1.3.1.1.1.1
+            identifier: 1.3.1.1.1.1
+            isOperationalizedBy:
+              $id: UK/Eurocode_EN_1993-1-1/1.3.1.1.1.1_method
+              identifier: 1.3.1.1.1.1_method
+              hasBSDDTarget:
+                $id: terms:type
+                $type:
+                - $id
+              hasComparator: CheckMethodComparator-eq
+              hasBSDDValue:
+                $id: terms:Compression_Member
+                $type:
+                - $id
+              $type:
+              - CategoryCheckMethod
+            $type:
+            - CheckStatement
+            - ApplicationStatement
+          - $id: UK/Eurocode_EN_1993-1-1/1.3.1.1.1.2
+            identifier: 1.3.1.1.1.2
+            asText: "should be verified against buckling as follows:  ;"
+            $type:
+            - Statement
+          - asText: "NEd/Nb,Rd <= 1.0"
+            $id: UK/Eurocode_EN_1993-1-1/1.3.1.1.1.1
+            identifier: 1.3.1.1.1.1
+            isOperationalizedBy:
+              $id: UK/Eurocode_EN_1993-1-1/1.3.1.1.1.3_method
+              identifier: 1.3.1.1.1.3_method
+              hasNestedTarget:
+              - hasBSDDTarget:
+                  $id: terms:NEd
+                  $type:
+                  - $id
+                hasBSDDValue:
+                  $id: terms:NBRd
+                  $type:
+                  - $id
+                $type:
+                - CategoryCheckMethod
+                hasOperator: CheckMethodOperator-division
+                $id: UK/Eurocode_EN_1993-1-1/1.3.1.1.1.3_method.1
+                identifier: 1.3.1.1.1.3_method.1
+              hasComparator: CheckMethodComparator-le
+              $type:
+              - NumericalCheckMethod
+              hasValue: "1"
+            $type:
+            - CheckStatement
+            - RequirementStatement
+          - $id: UK/Eurocode_EN_1993-1-1/1.3.1.1.1.4
+            identifier: 1.3.1.1.1.4
+            asText: ", where: NEdis the design value of the compression force ; Nb,Rdis the design buckling resistance of the compression member. ;"
+            $type:
+            - Statement
+        - $type:
+          - Statement
+          $id: UK/Eurocode_EN_1993-1-1/1.3.1.1.2
+          identifier: 1.3.1.1.2
+          asText: "The design buckling resistance of a compression member should be taken as:  Nb,Rd= fy/ M1 for Class 1, 2 and 3 cross-sections"
+- $id: UK/Eurocode_EN_1993-1-1/4
+  identifier: "4"
+  $type:
+  - DocumentSubdivision
+  hasPart:
+  - $type:
+    - Statement
+    $id: UK/Eurocode_EN_1993-1-1/4.1
+    identifier: "4.1"
+    asText: For axial compression in members  ;the value of for the appropriate non-dimensional slendernessshould be determined from the relevant buckling curve according to
+  - $type:
+    - Statement
+    $id: UK/Eurocode_EN_1993-1-1/4.2
+    identifier: "4.2"
+    asText: The imperfection factor corresponding to the appropriate buckling curve should be obtained from Table 6.1 and Table 6.2.
+  - $type:
+    - Statement
+    $id: UK/Eurocode_EN_1993-1-1/4.3
+    identifier: "4.3"
+    asText: For slenderness 0.2 or for NEd/Ncr0.04 the buckling effects may be ignored and only cross sectional checks apply.

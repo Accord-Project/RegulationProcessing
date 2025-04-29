@@ -1,4 +1,5 @@
 import {Operator,operatorToString} from "bcrlparser";
+import {IDResult,ResponseResult} from "./ResultSet"
 
 export async function callResultsAPI(url: string, complianceCheckName: string, entityIds: Array<String>, 
 		operator: Operator, desiredValue: string, unit?:string, buildingCodeReference: string, 
@@ -7,16 +8,25 @@ export async function callResultsAPI(url: string, complianceCheckName: string, e
 		let results : Array<IDResult> = [];
 
 		const jsonData = generateJSONData(url, complianceCheckName, entityIds,operator, desiredValue, unit, buildingCodeReference, additionalData,models,webhookURL);
-
-		console.log(jsonData);
-
-		return [] as Array<IDResult>;
-
+		
   		const response = await getResponse(url,complianceCheckName,jsonData);
-
   		for (const result of response.results) {
-  			results.push({ entityId: result.entityId, result: result.answer, resultSet: []})
+  			results.push({ id: result.entityId, result: answertoEnum(result.answer), resultSet: [{}]})
   		}
+  		return results;
+}
+
+function answertoEnum(answer:boolean) {
+	if (answer) return ResponseResult.TRUE 
+	return ResponseResult.FALSE
+}
+
+function printRequest(url,complianceCheckName,resultsModel) {
+	console.log("--------------------------------------");
+	console.log("| "+url+"/"+complianceCheckName+resultsModel.comparator+resultsModel.desiredValue+resultsModel.unit+" |");
+	console.log("| "+"Entities:"+JSON.stringify(resultsModel.entityIds)+" |");
+	console.log("| "+"Building Code Reference:"+resultsModel.buildingCodeReference+" |");
+	console.log("--------------------------------------");
 }
 
 function generateJSONData(url: string, complianceCheckName: string, entityIds: Array<String>, 
@@ -25,8 +35,9 @@ function generateJSONData(url: string, complianceCheckName: string, entityIds: A
 
 		const resultsModel = { entityIds:entityIds,comparator:operatorToString(operator),desiredValue:desiredValue,buildingCodeReference:buildingCodeReference};
 		if (unit != undefined) resultsModel.unit=resultsModel.unit;
-		console.log(url+"/"+complianceCheckName);
-		console.table(resultsModel)
+		else resultsModel.unit="";
+
+		printRequest(url,complianceCheckName,resultsModel);
 		
 		resultsModel.models = [];
 		for (models of models) {
@@ -48,9 +59,6 @@ async function getResponse(url:string, complianceCheckName:string, jsonData:stri
   			body: jsonData,
   			headers: { "Content-Type": "application/json" }
   		});
-
-  		console.log("Initialise Check:"+url+"/"+complianceCheckName);
-  		console.log(await response.text());
   		const body = await response.json();
   		
   		while (true) {
@@ -59,22 +67,7 @@ async function getResponse(url:string, complianceCheckName:string, jsonData:stri
   			const body2 = await response2.json();
   			if (body2.complete) break;
   		}
-  		console.log("Check Ready:"+url+"/"+complianceCheckName);
-
-
   		const response2 = await fetch(url+"/"+body.CheckJobID+"/result");
   		const body2 = await response2.json();
-  		
-}
-
-
-export async function getValueResultsAPI(url: string, complianceCheckName: string, entityIds: Array<String>, 
-		operator: Operator, desiredValue: string, unit?:string, buildingCodeReference: string, 
-		additionalData?: object,models: Array<String>,webhookURL?: string) : Array<IDResult> {
-
-		const jsonData = generateJSONData(url, complianceCheckName, entityIds,operator, desiredValue, unit, buildingCodeReference, additionalData,models,webhookURL);
-		console.log(jsonData);
-		const response = await getResponse(url,complianceCheckName,jsonData);
-		console.log(response);
-		
+  		return body2;
 }

@@ -48,9 +48,10 @@ async function executeRASE(raseItems:Array<BCRLItem>, idSet: Array<string>,inden
 			//if one of these and it passes - then set to unknown 
 			for (const innerResult of innerResults) {
 				if (innerResult.result == ResponseResult.FALSE) innerResult.result = ResponseResult.TRUE;
-				else if (innerResult.result == ResponseResult.PASS) innerResult.result = ResponseResult.UNKNOWN;
+				else if (innerResult.result == ResponseResult.TRUE) innerResult.result = ResponseResult.UNKNOWN;
 			}
 		}
+		results=mergeIDset(results,innerResults);
 	}
 	return results;
 }
@@ -105,7 +106,8 @@ async function executeBCRL(bcrl: BCRLExpression, idSet: Array<string>, indent: n
 			}
 			const innerTarget = bcrl.target[0];
 			if (innerTarget.operator == Operator.ADD || innerTarget.operator == Operator.SUBSTRACT || innerTarget.operator == Operator.DIVIDE || innerTarget.operator == Operator.MULTIPLICATION) {
-				 const valueResponse = await getValueResultsAPI(bsddLookup(regulation,innerTarget.target.replace("terms:","")),innerTarget.target.replace("terms:",""),idSet,innerTarget.operator,innerTarget.value,innerTarget.unit,identifier,additionalData, models);
+				 console.log(innerTarget);
+				 const valueResponse = await callResultsAPI(bsddLookup(regulation,innerTarget.target.replace("terms:","")),innerTarget.target.replace("terms:",""),idSet,innerTarget.operator,innerTarget.value,innerTarget.unit,identifier,additionalData, models);
 			} else {
 				console.log("[Error] Unsupported Operator in  Object Target")
 			}
@@ -117,8 +119,7 @@ async function executeBCRL(bcrl: BCRLExpression, idSet: Array<string>, indent: n
 			console.log("[Error] Object Value not supported yet")
 			return [];
 		}
-		console.log(indentedString+":-"+JSON.stringify(bcrl));//+operatorToString(bcrl.operator)+bcrl.value);
-		results = await callResultsAPI(bsddLookup(regulation,bcrl.target.replace("terms:","")),bcrl.target.replace("terms:",""),idSet,bcrl.operator,bcrl.value,bcrl.unit,identifier,additionalData, models);
+		results = await callResultsAPI(bsddLookup(regulation,bcrl.target.replace("terms:","")),bcrl.target.replace("terms:",""),idSet,bcrl.operator,bcrl.value.replace("terms:",""),bcrl.unit,identifier,additionalData, models);
 	}
 	return results;
 }
@@ -140,7 +141,7 @@ function mergeIDset(a : Array<IDResult> , b: Array<IDResult>) {
 			foundItem.resultSet = foundItem.resultSet.concat(idResult.resultSet);
 			foundItem.result = idResult.result;
 		} else a.push(idResult);
-	}
+	}	
 	return a;
 }
 

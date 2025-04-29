@@ -1,0 +1,370 @@
+---
+'@base': https://regulations.accordproject.eu/
+'@context':
+- https://w3id.org/lbd/aec3po/aec3po.jsonld
+- terms: https://identifier.buildingsmart.org/uri/accord/ACCORD-1.0/
+  functions: https://functions.accordproject.eu/
+$type:
+- Document
+subject: ANY
+title: National decree (under develoment)
+issued: 2022-09-30
+identifier: National_decree_(under_develoment)
+$id: FI/National_decree_(under_develoment)
+hasPart:
+- $id: FI/National_decree_(under_develoment)/1
+  identifier: "1"
+  $type:
+  - DocumentSubdivision
+  - RequirementStatement
+  hasPart:
+  - $type:
+    - ChecklistStatement
+    $id: FI/National_decree_(under_develoment)/1.3
+    identifier: "1.3"
+    hasPart:
+    - $type:
+      - Statement
+      $id: FI/National_decree_(under_develoment)/1.3.1
+      identifier: 1.3.1
+      asText: The subject of the low-carbon assessment is the building and the building site.
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.3.2
+      identifier: 1.3.2
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.3.2.1
+        identifier: 1.3.2.1
+        hasInlinePart:
+        - $id: FI/National_decree_(under_develoment)/1.3.2.1.1
+          identifier: 1.3.2.1.1
+          asText: For a
+          $type:
+          - Statement
+        - asText: building
+          $id: FI/National_decree_(under_develoment)/1.3.2.1.2
+          identifier: 1.3.2.1.2
+          isOperationalizedBy:
+            $id: FI/National_decree_(under_develoment)/1.3.2.1.2_method
+            identifier: 1.3.2.1.2_method
+            hasBSDDTarget:
+              $id: terms:type
+              $type:
+              - $id
+            hasComparator: CheckMethodComparator-eq
+            hasBSDDValue:
+              $id: terms:Building
+              $type:
+              - $id
+            $type:
+            - CategoryCheckMethod
+          $type:
+          - CheckStatement
+          - ApplicationStatement
+        - $id: FI/National_decree_(under_develoment)/1.3.2.1.3
+          identifier: 1.3.2.1.3
+          asText: "undergoing\n                \n                        major renovation\n                    , only the\n                    \n                        area of the renovation measure shall be assessed\n\n                    ."
+          $type:
+          - Statement
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.3.3
+      identifier: 1.3.3
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.3.3.1
+        identifier: 1.3.3.1
+        asText: "The\n                    \n                        assessment of the building and the building site shall cover the spatial, structural and functional parts as well as the main parts of the technical building systems to the extent and with the precision specified in Article 3 of the Decree of the Ministry of the Environment on the description of materials in buildings (/)\n                    ."
+    - $type:
+      - Statement
+      $id: FI/National_decree_(under_develoment)/1.3.4
+      identifier: 1.3.4
+      asText: "The assessment does not include temporary facilities, scaffolding and shelters required for the site."
+  - $type:
+    - ChecklistStatement
+    $id: FI/National_decree_(under_develoment)/1.4
+    identifier: "1.4"
+    hasPart:
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.4.1
+      identifier: 1.4.1
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.4.1.1
+        identifier: 1.4.1.1
+        asText: "The period for assessing the low-carbon performance of a\n                    \n                        new building\n                    or a\n                    \n                        building undergoing major renovation\n              \n                        during its operational phase shall be the first 50 years after construction or major renovation\n      \n                    ."
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.4.2
+      identifier: 1.4.2
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.4.2.1
+        identifier: 1.4.2.1
+        asText: |-
+          The assessment period for the use phase of a
+                                  building
+                              intended to be
+                                  mobile
+                              and
+                                  temporary
+                              shall be
+                                  the length of the temporary use
+                              , up to a
+                                  maximum of 50 years
+                              .
+  - $type:
+    - ChecklistStatement
+    $id: FI/National_decree_(under_develoment)/1.5
+    identifier: "1.5"
+    hasPart:
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.5.1
+      identifier: 1.5.1
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.5.1.1
+        identifier: 1.5.1.1
+        hasInlinePart:
+        - $id: FI/National_decree_(under_develoment)/1.5.1.1.1
+          identifier: 1.5.1.1.1
+          asText: "The\n                \n                            assessment of the low-carbon performance\n       \n                        of a\n                        \n                            new building\n         \n                        or a\n                        \n                            building undergoing major renovationshall be\n                            based either on carbon footprint and carbon handprint data from the national emissions database\n                        or\n                            on environmental performance criteria determined using a generally accepted harmonised methodology\n                        \n                        ."
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.5.1.1.2
+          identifier: 1.5.1.1.2
+          asText: "shall be\n                            based either on carbon footprint and carbon handprint data from the national emissions database\n                        or\n                            on environmental performance criteria determined using a generally accepted harmonised methodology\n                        \n                        ."
+          $type:
+          - Statement
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.5.2
+      identifier: 1.5.2
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.5.2.1
+        identifier: 1.5.2.1
+        asText: |-
+          The
+                                  assessment
+                              shall be
+                                  based on the production, recycling or energy technology in use at the time of the assessment
+                              and
+                                  on known future changes in energy or in the management of construction and demolition waste at the time of the assessment.
+  - $type:
+    - ChecklistStatement
+    $id: FI/National_decree_(under_develoment)/1.25
+    identifier: "1.25"
+    hasPart:
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.25.1
+      identifier: 1.25.1
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.25.1.1
+        identifier: 1.25.1.1
+        asText: |-
+          The results of the
+                                  assessment of the low-carbon performance
+                              of a
+                                  new building
+                              shall be
+                                  allocated to the use category of the building in accordance with Article 4 of the Decree of the Ministry of the Environment on the energy performance of new buildings
+                              .
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.25.2
+      identifier: 1.25.2
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.25.2.1
+        identifier: 1.25.2.1
+        hasInlinePart:
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.1
+          identifier: 1.25.2.1.1
+          asText: |-
+            If the
+                                    new building
+                                has more than one
+                                    use category
+                                , the
+                                    climate declaration shall include the results of the assessment in relation to the net floor area of the different use categories
+                                as follows:1) the effects of building products and systems contained within structures at the boundaries of the different use categories of spaces, allocated to the different use categories ; 2) the effects of building products and systems serving different uses jointly, allocated to the use classes they serve ; 3) the effects of transport in accordance with Article 11, allocated to the different categories of use ; 4) the effects of construction sites in accordance with Article 12, allocated to the different categories of use ; and 5) the effects of energy used on the premises in accordance with Article 13, allocated to the different categories of use .
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.2
+          identifier: 1.25.2.1.2
+          asText: 1)
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.3
+          identifier: 1.25.2.1.3
+          asText: "the effects of building products and systems contained within structures at the boundaries of the different use categories of spaces, allocated to the different use categories"
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.4
+          identifier: 1.25.2.1.4
+          asText: ;
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.5
+          identifier: 1.25.2.1.5
+          asText: 2)
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.6
+          identifier: 1.25.2.1.6
+          asText: "the effects of building products and systems serving different uses jointly, allocated to the use classes they serve"
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.7
+          identifier: 1.25.2.1.7
+          asText: ;
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.8
+          identifier: 1.25.2.1.8
+          asText: 3)
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.9
+          identifier: 1.25.2.1.9
+          asText: "the effects of transport in accordance with Article 11, allocated to the different categories of use"
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.10
+          identifier: 1.25.2.1.10
+          asText: ;
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.11
+          identifier: 1.25.2.1.11
+          asText: 4)
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.12
+          identifier: 1.25.2.1.12
+          asText: "the effects of construction sites in accordance with Article 12, allocated to the different categories of use"
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.13
+          identifier: 1.25.2.1.13
+          asText: ; and
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.14
+          identifier: 1.25.2.1.14
+          asText: 5)
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.15
+          identifier: 1.25.2.1.15
+          asText: "the effects of energy used on the premises in accordance with Article 13, allocated to the different categories of use"
+          $type:
+          - Statement
+        - $id: FI/National_decree_(under_develoment)/1.25.2.1.16
+          identifier: 1.25.2.1.16
+          asText: "."
+          $type:
+          - Statement
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.25.3
+      identifier: 1.25.3
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.25.3.1
+        identifier: 1.25.3.1
+        asText: |-
+          If the net area of the
+                                  building
+                              space is
+                                  less than 10 % of the total net area of the building
+                              or the
+                                  net area of the building space is less than 50 m2
+                              , the
+                                  building space may be counted as belonging to the largest use class
+                              .
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.25.4
+      identifier: 1.25.4
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.25.4.1
+        identifier: 1.25.4.1
+        asText: |-
+          If the
+                                  building
+                                  contains spaces which are not included in the assessment in accordance with Article 3
+                              ,
+                                  their share of the areas referred to in sub-paragraphs 1 to 5 of this paragraph may be excluded from the assessment
+                              .
+    - $type:
+      - ChecklistStatement
+      $id: FI/National_decree_(under_develoment)/1.25.5
+      identifier: 1.25.5
+      hasPart:
+      - $type:
+        - Statement
+        $id: FI/National_decree_(under_develoment)/1.25.5.1
+        identifier: 1.25.5.1
+        asText: |-
+          The results of the
+                                  assessment of the low-carbon performance
+                              of a
+                                  building site
+                              shall
+                                  not be allocated to different use classes
+                              .
+  - $type:
+    - ChecklistStatement
+    $id: FI/National_decree_(under_develoment)/1.6
+    identifier: "1.6"
+    hasPart:
+    - $type:
+      - Statement
+      $id: FI/National_decree_(under_develoment)/1.6.1
+      identifier: 1.6.1
+      hasInlinePart:
+      - $id: FI/National_decree_(under_develoment)/1.6.1.1
+        identifier: 1.6.1.1
+        asText: The whole life carbon footprint of the building shall be maximum 50 kgCo2e/sqm. The whole life carbon footprint of the building  shall be maximum
+        $type:
+        - Statement
+      - asText: 50 kgCo2e/sqm
+        $id: FI/National_decree_(under_develoment)/1.6.1.2
+        identifier: 1.6.1.2
+        isOperationalizedBy:
+          $id: FI/National_decree_(under_develoment)/1.6.1.2_method
+          identifier: 1.6.1.2_method
+          hasBSDDTarget:
+            $id: terms:WholeLifeCarbonFootprint
+            $type:
+            - $id
+          hasComparator: CheckMethodComparator-le
+          $type:
+          - NumericalCheckMethod
+          hasValue: "50"
+        $type:
+        - CheckStatement
+        - RequirementStatement
+      - $id: FI/National_decree_(under_develoment)/1.6.1.3
+        identifier: 1.6.1.3
+        asText: "."
+        $type:
+        - Statement
