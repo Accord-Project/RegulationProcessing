@@ -14,7 +14,7 @@
           <v-divider></v-divider>
 
           <v-card-text class="pa-5">
-            <v-form @submit.prevent="processFile">
+            <v-form @submit.prevent="handleFileSubmit">
               <v-file-input v-model="selectedFile" label="Select an IDS file" variant="outlined" accept=".ids, .xml"
                 prepend-icon="mdi-file-document-outline" show-size :rules="[rules.required]">
               </v-file-input>
@@ -32,13 +32,88 @@
           {{ error }}
         </v-alert>
 
+        <v-card v-if="viewMode === 'report'" class="mt-6" elevation="2">
+          <v-card-title class="bg-grey-lighten-3">
+            Parsing Report
+          </v-card-title>
+          <v-card-text class="pa-5">
+            <v-alert v-if="error" type="error" prominent border="start" class="mb-4">
+              <h3 class="text-h6">Parsing Failed</h3>
+              <p>The selected file could not be processed. This is likely due to an unsupported feature or a malformed
+                structure.</p>
+              <p class="font-weight-bold mt-2">Error Details: {{ errorMessage }}</p>
+            </v-alert>
+            <v-alert v-if="idsData" type="success" prominent border="start">
+              <h3 class="text-h6">File Parsed Successfully!</h3>
+              Found {{ idsData.specifications.length }} supported specification(s) in "{{ idsData.info.title }}".
+            </v-alert>
+          </v-card-text>
+          <v-card-actions v-if="idsData" class="pa-5">
+            <v-btn @click="enterEditMode" color="secondary" variant="flat" block size="large">
+              <v-icon left>mdi-pencil</v-icon>
+              Edit This Data
+            </v-btn>
+          </v-card-actions>
+        </v-card>
+
+
+        <v-card v-if="viewMode === 'edit'" class="mt-6" elevation="2">
+          <v-form @submit.prevent="handleEditFormSubmit">
+            <v-card-title class="text-h5 pa-5 bg-secondary">
+              Edit & Validate IDS Content
+            </v-card-title>
+            <v-card-text class="pa-5">
+              <!-- Section 1: Info Block -->
+              <p class="text-h6 mb-2">1. Document Info</p>
+              <v-text-field v-model="form.info.title" label="Document Title" variant="outlined" density="compact"
+                :rules="[rules.notEmpty]"></v-text-field>
+              <v-text-field v-model="form.info.author" label="Author" variant="outlined"
+                density="compact"></v-text-field>
+
+              <v-divider class="my-6"></v-divider>
+
+              <!-- Loop through each specification to create an editor -->
+              <div v-for="(spec, index) in form.specifications" :key="index" class="mb-6 pa-4 border rounded">
+                <p class="text-h6 mb-2">Specification {{ index + 1 }}</p>
+                <v-text-field v-model="spec.name" label="Specification Name" variant="outlined" density="compact"
+                  :rules="[rules.notEmpty]"></v-text-field>
+                <v-select v-model="spec.ifcVersion" :items="ifcVersionOptions" label="IFC Version" variant="outlined"
+                  density="compact"></v-select>
+                <v-divider class="my-4"></v-divider>
+                <p class="text-subtitle-1 font-weight-bold">Applies To (Applicability)</p>
+                <v-text-field v-if="spec.applicability[0]" v-model="spec.applicability[0].name" label="IFC Entity Name"
+                  variant="outlined" density="compact" :rules="[rules.notEmpty]"></v-text-field>
+                <v-divider class="my-4"></v-divider>
+                <p class="text-subtitle-1 font-weight-bold">Requirements</p>
+                <div v-if="spec.requirements[0]">
+                  <v-text-field v-model="spec.requirements[0].propertySet" label="Property Set" variant="outlined"
+                    density="compact" :rules="[rules.notEmpty]"></v-text-field>
+                  <v-text-field v-model="spec.requirements[0].name" label="Property Name" variant="outlined"
+                    density="compact" :rules="[rules.notEmpty]"></v-text-field>
+                  <v-text-field v-if="typeof spec.requirements[0].value === 'string'"
+                    v-model="spec.requirements[0].value" label="Required Value" variant="outlined"
+                    density="compact"></v-text-field>
+                </div>
+              </div>
+            </v-card-text>
+
+            <v-divider></v-divider>
+
+            <v-card-actions class="pa-5">
+              <v-btn type="submit" color="secondary" variant="flat" block size="large">
+                <v-icon left>mdi-check-circle-outline</v-icon>
+                Re-Validate Changes
+              </v-btn>
+            </v-card-actions>
+          </v-form>
+        </v-card>
+
         <div v-if="idsData" class="mt-6">
           <v-card elevation="2">
             <v-card-title class="bg-grey-lighten-3">
               Processing Results
             </v-card-title>
             <v-card-text class="pa-5">
-              <!-- IDS Info Section -->
               <div class="mb-4">
                 <p class="text-h6">{{ idsData.info.title }}</p>
                 <p class="text-body-2 text-medium-emphasis">
@@ -54,10 +129,12 @@
 
               <div v-for="(spec, index) in idsData.specifications" :key="index" class="mt-4 pa-4 border rounded">
                 <p class="text-body-1 font-weight-bold">{{ spec.name }}</p>
-                <p v-if="spec.ifcVersion" class="text-caption text-medium-emphasis">IFC Version(s): {{
-                  Array.isArray(spec.ifcVersion) ? spec.ifcVersion.join(', ') : spec.ifcVersion }}</p>
+                <p v-if="spec.ifcVersion" class="text-caption text-medium-emphasis">
+                  IFC Version(s): {{
+                    Array.isArray(spec.ifcVersion) ? spec.ifcVersion.join(', ') : spec.ifcVersion
+                  }}
+                </p>
 
-                <!-- Applicability Details -->
                 <div class="mt-2">
                   <p class="text-subtitle-2">Applies To:</p>
                   <v-chip v-for="(app, appIdx) in spec.applicability" :key="`app-${appIdx}`" size="small"
@@ -86,77 +163,168 @@
 
 
 <script setup>
-  import { ref } from 'vue'
-  import { parseIdsContent } from '@/services/ids-parser';
+import { ref } from 'vue'
+import { parseIdsContent } from '@/services/ids-parser'
+import {
+  Ids,
+  Info,
+  Specification,
+  ApplicabilityEntity,
+  RequirementProperty,
+  ModelValidationError,
+  Enums
+} from '@/models/ids-models.js'
 
-  // State
-  const selectedFile = ref(null)
-  const isLoading = ref(false)
-  const error = ref(null)
-  const idsData = ref(null)
+// State
+const selectedFile = ref(null)
+const isLoading = ref(false)
+const error = ref(null)
+const idsData = ref(null)
 
-  // Rules
-  // TODO: This needs to be updated
-  const rules = {
-    required: value => !!value || 'An image file is required.',
+// Record the mode the user is currently in View, edit or initiral states
+const viewMode = ref('initial')
+
+const validationMessage = ref(null)
+const validationStatus = ref('success')
+
+const form = reactive({ info: {}, specifications: [] })
+const ifcVersionOptions = Enums.IfcVersion
+
+// Rules
+const rules = {
+  required: value => (value && value.length > 0) || 'An IDS file is required.',
+  notEmpty: value => !!value || 'This field cannot be empty.'
+}
+
+// handlers
+
+// Checks if a file has been select
+// TODO: this could be more robust we need to throw errors if the file isn't compatible
+//
+const handleFileSubmit = async () => {
+  console.log("Handle file submit start", selectedFile)
+
+  if (!selectedFile.value) {
+    error.value = "No file, Please select a file"
+    return
   }
 
-  // handlers
+  resetState();
+  isLoading.value = true;
 
-  // Checks if a file has been select
-  // TODO: this could be more robust we need to throw errors if the file isn't compatible
-  //
-  const processFile = async () => {
-    console.log("Start process File!!!!!")
-    if (!selectedFile.value) {
-      error.value = "No file, Please select a file"
-      return
-    }
+  try {
+    console.log("Trying to process file")
 
-    // set state values
-    isLoading.value = true
-    error.value = null
-    idsData.value = null
-
-    try {
-      console.log("Trying to process file")
-
-      const fileContent = await readFileAsText(selectedFile.value)
-
-      const parsedContent = await parseIdsContent(fileContent)
-
-      idsData.value = parsedContent
-
-      // TODO:
-      //  1. Read the file
-      //  2. Pass the content to the ids-parser
-      //  3. store the result
-      //
-    }
-    catch (e) {
-      // Update error.value if something goes wrong
-      error.value = e.message
-      // Currently just output to the console
-      console.error("Something went wrong: ", e.message)
-    }
-    finally {
-      isLoading.value = false
-    }
+    const fileContent = await readFileAsText(selectedFile.value)
+    const parsedContent = await parseIdsContent(fileContent)
+    idsData.value = parsedContent
   }
+  catch (e) {
+    // Update error.value if something goes wrong
+    error.value = e.message
+    // Currently just output to the console
+    console.error("Something went wrong: ", e.message)
+  }
+  finally {
+    isLoading.value = false
+    viewMode.value = 'report'
+  }
+}
 
-  const readFileAsText = (fileObject) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader()
+const enterEditMode = () => {
+  console.log("Ender Edit Mode")
+  populateEditFormData(idsData.value);
+  viewMode.value = 'edit'; // Switch to the editor view
+}
 
-      reader.onload = (event) => {
-        resolve(event.target.result)
-      }
+const populateEditFormData = (data) => {
+  console.log("Populate edit form data", data)
 
-      reader.onerror = (event) => {
-        reject(new Error("Problem reading file: " + event.target.error))
-      }
+  if (!data)
+    return
 
-      reader.readAsText(fileObject)
+  // Convert the data into JSON
+  const plainData = JSON.parse(JSON.stringify(data))
+
+  console.log("test 1: ", plainData.info)
+  console.log("test 2: ", plainData.specifications)
+
+  form.info = plainData.info
+  form.specifications = plainData.specifications
+}
+
+const readFileAsText = (fileObject) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+
+    reader.onload = (event) => {
+      resolve(event.target.result)
+    }
+
+    reader.onerror = (event) => {
+      reject(new Error("Problem reading file: " + event.target.error))
+    }
+
+    reader.readAsText(fileObject)
+  })
+}
+
+const handleEditFormSubmit = () => {
+  console.log("Edit form submit handler")
+
+  validationMessage.value = null
+
+  try {
+    const info = new Info({ ...form.info })
+
+    const specifications = form.specifications.map(specData => {
+      const applicability = specData.applicability.map(app => new ApplicabilityEntity({ ...app }))
+      // const requirements = specData.requirements.map(req => new RequirementProperty({ ...req }))
+      const requirements = specData.requirements.map(reqData => {
+        const requirementPayload = { ...reqData }
+
+        if (requirementPayload.value && typeof requirementPayload.value === 'object' && requirementPayload.value !== null) {
+          requirementPayload.value = new Restriction({ ...requirementPayload.value })
+        }
+
+        return new RequirementProperty(requirementPayload)
+      })
+      return new Specification({ ...specData, applicability, requirements })
     })
+
+    const validatedIdsObject = new Ids({ info, specifications })
+
+    idsData.value = validatedIdsObject
+
+    validationStatus.value = 'success'
+    validationMessage.value = "Your changes are valid and have been saved!"
+
+    console.log("Validation: ", validationMessage, validationStatus)
   }
+  catch (e) {
+    console.log("Error: ", e.message)
+    validationStatus.value = 'error'
+    if (e instanceof ModelValidationError) {
+      console.log("Part 1")
+      validationMessage.value = e.message
+      error.value = e.message
+    }
+    else {
+      console.log("part 2")
+      validationMessage.value = "An unexpected error occurred during validation."
+      console.error(e)
+    }
+  }
+}
+
+
+const resetState = () => {
+  isLoading.value = false
+  error.value = null
+  validationMessage.value = null
+  idsData.value = null
+  viewMode.value = 'initial'
+  form.info = {}
+  form.specifications = []
+}
 </script>

@@ -65,10 +65,48 @@ function createRequirementComponent(componentElement) {
 
   switch (componentType) {
     case 'property': {
-      console.log("TESTING!!!!")
+      const propData = {}
+
+      for (const attr of ruleElement.attributes)
+        propData[attr.name] = attr.value
+
+      console.log("PropData: ", propData)
+
+      const valueElement = ruleElement.querySelector('value')
+
+      console.log("valueElement: ", valueElement)
+
+      if (valueElement) {
+        const restrictionElement = valueElement.firstElementChild
+
+        if (restrictionElement && restrictionElement.localName === 'restriction') {
+          const restrictionData = { baseType: restrictionElement.getAttribute('base') }
+
+          for (const child of restrictionElement.children) {
+            const key = child.localName
+
+            if (key === 'enumeration') {
+              if (!restrictionData.enumeration)
+                restrictionData.enumeration = []
+
+              restrictionData.enumeration.push(child.getAttribute('value'))
+            }
+            else {
+              const camelKey = key.replace(/-\w/g, m => m[1].toUpperCase())
+              restrictionData[camelKey] = child.getAttribute('value')
+            }
+          }
+          propData.value = new models.Restriction(restrictionData)
+        }
+        else {
+          propData.value = valueElement.textContent.trim()
+        }
+      }
+      return new models.RequirementProperty(propData);
+      // console.log("TESTING!!!!")
       // TODO: This is throwing an error about propertySet
-      console.log(new models.RequirementProperty(attributes))
-      return new models.RequirementProperty(attributes)
+      // console.log(new models.RequirementProperty(attributes))
+      // return new models.RequirementProperty(attributes)
     }
     case 'entity':
       const entityData = {}
@@ -151,6 +189,12 @@ export async function parseIdsContent(xmlContent) {
     // NOTE: Same as the applicabilityModels, we're ignoring null
     // TODO: Same as applicabilityModels, we need to update this when we add partOf again
     const requirementModels = Array.from(requirementElements).map(createRequirementComponent).filter(Boolean)
+
+    if (applicabilityModels.length === 0 || requirementModels.length === 0) {
+      const specName = specElement.getAttribute('name') || 'Unnamed';
+      console.warn(`Skipping specification "${specName}" because it has no supported applicability or requirement components.`);
+      continue;
+    }
 
     const specModel = new models.Specification({
       ...specAttributes,
