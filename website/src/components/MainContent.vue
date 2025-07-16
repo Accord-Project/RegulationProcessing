@@ -53,6 +53,7 @@
               <v-icon left>mdi-pencil</v-icon>
               Edit This Data
             </v-btn>
+            requirementPayload.value = new Restriction({ ...requirementPayload.value })
           </v-card-actions>
         </v-card>
 
@@ -271,6 +272,7 @@ const readFileAsText = (fileObject) => {
 }
 
 const handleEditFormSubmit = () => {
+
   console.log("Edit form submit handler")
 
   validationMessage.value = null
@@ -279,49 +281,17 @@ const handleEditFormSubmit = () => {
     const info = new Info({ ...form.info })
 
     const specifications = form.specifications.map(specData => {
-
-      const applicability = specData.applicability.map(appData => {
-        if (appData.propertySet)
-          return new ApplicabilityProperty({ ...appData })
-
-        if (appData.system)
-          return new ApplicabilityClassification({ ...appData })
-
-        return new ApplicabilityEntity({ ...appData })
-      })
-
-
+      const applicability = specData.applicability.map(app => new ApplicabilityEntity({ ...app }))
+      // const requirements = specData.requirements.map(req => new RequirementProperty({ ...req }))
       const requirements = specData.requirements.map(reqData => {
         const requirementPayload = { ...reqData }
 
-        if (requirementPayload.value && typeof requirementPayload.value === 'object' && requirementPayload.value !== null)
+        if (requirementPayload.value && typeof requirementPayload.value === 'object' && requirementPayload.value !== null) {
           requirementPayload.value = new Restriction({ ...requirementPayload.value })
+        }
 
-        // Infer the type by checking for a unique property.
-        if (reqData.propertySet)
-          return new RequirementProperty(requirementPayload)
-
-        if (reqData.system)
-          return new RequirementClassification(requirementPayload)
-
-        // Add more checks here for other types like Attribute, Material...
-        // Default to Entity if no other unique properties are found.
-        return new RequirementEntity(requirementPayload)
+        return new RequirementProperty(requirementPayload)
       })
-
-
-
-      // const applicability = specData.applicability.map(app => new ApplicabilityEntity({ ...app }))
-      // const requirements = specData.requirements.map(req => new RequirementProperty({ ...req }))
-      // const requirements = specData.requirements.map(reqData => {
-      //   const requirementPayload = { ...reqData }
-      //
-      //   if (requirementPayload.value && typeof requirementPayload.value === 'object' && requirementPayload.value !== null) {
-      //     requirementPayload.value = new Restriction({ ...requirementPayload.value })
-      //   }
-      //
-      //   return new RequirementProperty(requirementPayload)
-      // })
       return new Specification({ ...specData, applicability, requirements })
     })
 
@@ -349,7 +319,6 @@ const handleEditFormSubmit = () => {
     }
   }
 }
-
 
 const resetState = () => {
   isLoading.value = false
