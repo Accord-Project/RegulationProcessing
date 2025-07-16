@@ -1,7 +1,5 @@
 <template>
-  <!-- <HelloWorld /> -->
   <MainContent />
-  <!-- <FileProcessor /> -->
 </template>
 
 <script setup>

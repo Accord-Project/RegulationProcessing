@@ -1,13 +1,13 @@
 <template>
-  <AppHeader />
+  <!-- <AppHeader /> -->
 
   <v-main>
     <router-view />
   </v-main>
 
-  <AppFooter />
+  <!-- <AppFooter /> -->
 </template>
 
 <script setup>
-  //
+//
 </script>
