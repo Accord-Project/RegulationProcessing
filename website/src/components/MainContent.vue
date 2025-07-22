@@ -53,7 +53,6 @@
               <v-icon left>mdi-pencil</v-icon>
               Edit This Data
             </v-btn>
-            requirementPayload.value = new Restriction({ ...requirementPayload.value })
           </v-card-actions>
         </v-card>
 
@@ -108,6 +107,20 @@
             </v-card-actions>
           </v-form>
         </v-card>
+
+        <v-alert v-if="validationMessage" :type="validationStatus" class="mt-4" prominent border="start" closable
+          @click:close="validationMessage = null">
+          <h3 class="text-h6">{{ validationStatus === 'success' ? 'Validation Successful!' : 'Validation Error' }}</h3>
+          {{ validationMessage }}
+          <!-- NEW: Add Download Button on Success -->
+          <template v-if="validationStatus === 'success'">
+            <v-divider class="my-3"></v-divider>
+            <v-btn @click="downloadFile" color="white" variant="outlined">
+              <v-icon left>mdi-download</v-icon>
+              Download Corrected IDS File
+            </v-btn>
+          </template>
+        </v-alert>
 
         <div v-if="idsData" class="mt-6">
           <v-card elevation="2">
@@ -176,6 +189,7 @@ import {
   Enums,
   Restriction
 } from '@/models/ids-models.js'
+import { writeIdsToString } from '@/services/ids-write'
 
 // State
 const selectedFile = ref(null)
@@ -191,6 +205,8 @@ const validationStatus = ref('success')
 
 const form = reactive({ info: {}, specifications: [] })
 const ifcVersionOptions = Enums.IfcVersion
+
+const downloadableContent = ref(null)
 
 // Rules
 const rules = {
@@ -299,6 +315,8 @@ const handleEditFormSubmit = () => {
 
     idsData.value = validatedIdsObject
 
+    downloadableContent.value = writeIdsToString(validatedIdsObject)
+
     validationStatus.value = 'success'
     validationMessage.value = "Your changes are valid and have been saved!"
 
@@ -318,6 +336,25 @@ const handleEditFormSubmit = () => {
       console.error(e)
     }
   }
+}
+
+const downloadFile = () => {
+  if (!downloadableContent.value)
+    return
+
+  const blob = new Blob([downloadableContent.value], { type: 'application/xml;charset=utf-8;' })
+  const link = document.createElement("a")
+  const url = URL.createObjectURL(blob)
+
+  link.setAttribute("href", url)
+  link.setAttribute("download", "corrected_ids_file.ids")
+  link.style.visibility = 'hidden'
+
+  document.body.appendChild(link)
+
+  link.click()
+
+  document.body.removeChild(link)
 }
 
 const resetState = () => {

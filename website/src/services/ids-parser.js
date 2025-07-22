@@ -1,4 +1,4 @@
-import * as models from '@/models/ids-models.js';
+import * as models from '@/models/ids-models.js'
 
 function createApplicabilityComponent(component) {
   const ruleElement = component.firstElementChild;
@@ -19,12 +19,12 @@ function createApplicabilityComponent(component) {
       const entityData = {}
       const nameEl = ruleElement.querySelector('name')
       const predefinedTypeEl = ruleElement.querySelector('predefinedType')
-      if (nameEl) {
+      if (nameEl)
         entityData.name = nameEl.textContent
-      }
-      if (predefinedTypeEl) {
+
+      if (predefinedTypeEl)
         entityData.predefinedType = predefinedTypeEl.textContent
-      }
+
       return new models.ApplicabilityEntity(entityData)
     }
     case 'property':
@@ -51,6 +51,7 @@ function createApplicabilityComponent(component) {
 
 function createRequirementComponent(componentElement) {
   const ruleElement = componentElement.firstElementChild
+
   if (!ruleElement)
     throw new Error("Empty <requirements> tag found.")
 
@@ -59,6 +60,7 @@ function createRequirementComponent(componentElement) {
   const componentType = ruleElement.localName
 
   const attributes = {}
+
   for (const attr of ruleElement.attributes) {
     attributes[attr.name] = attr.value
   }
@@ -133,12 +135,11 @@ function createRequirementComponent(componentElement) {
 
   // switch (componentType) {
   //   case 'property':
-  //     return new models.RequirementProperty(attributes);
+  //     return new models.RequirementProperty(attributes)
   //   default:
   //     throw new models.ModelValidationError(`Unknown requirement component type: ${componentType}`)
   // }
 }
-
 
 export async function parseIdsContent(xmlContent) {
   const parser = new DOMParser()

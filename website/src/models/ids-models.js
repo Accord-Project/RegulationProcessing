@@ -20,8 +20,12 @@ const Enums = {
 class Component {
   constructor() {
     if (this.constructor === Component) {
-      throw new TypeError('Abstract class "Component" cannot be instantiated directly.')
+      throw new TypeError('Abstract class Component cannot be instantiated directly.')
     }
+  }
+
+  outputXml(parentNode) {
+    throw new Error(`outputXml() method not implemented for ${this.constructor.name}`);
   }
 }
 
@@ -40,6 +44,20 @@ class Restriction {
     this.minExclusive = minExclusive
     this.maxExclusive = maxExclusive
   }
+
+  outputXml(parent) {
+    console.log("Output To XML", parent)
+
+    const valueNode = parent.ele('ids:value')
+    const restrictionNode = valueNode.ele('xs:restriction', { base: this.baseType })
+
+    if (this.pattern)
+      restrictionNode.ele('xs:pattern', { value: this.pattern })
+
+    if (this.enumeration) {
+      this.enumeration.forEach(val => restrictionNode.ele('xs:enumeration', { value: val }))
+    }
+  }
 }
 
 /**
@@ -48,13 +66,23 @@ class Restriction {
 class ApplicabilityEntity extends Component {
   constructor({ name, predefinedType, partOf }) {
     super()
-    if (!name && !predefinedType && !partOf) {
+
+    if (!name && !predefinedType && !partOf)
       throw new ModelValidationError('ApplicabilityEntity requires one at least name, predefinedType, or partOf')
-    }
+
     // TODO: validated against IfcEntityType
     this.name = name
     this.predefinedType = predefinedType
     this.partOf = partOf instanceof ApplicabilityPartOf ? partOf : undefined
+  }
+
+  outputXml(parentNode) {
+    const appNode = parentNode.ele('ids:applicability')
+    const entityNode = appNode.ele('ids:entity')
+
+    if (this.name)
+      entityNode.ele('ids:name').txt(this.name)
+
   }
 }
 
@@ -64,6 +92,7 @@ class ApplicabilityEntity extends Component {
 class ApplicabilityAttribute extends Component {
   constructor({ name, value }) {
     super()
+
     if (!name)
       throw new ModelValidationError('ApplicabilityAttribute requires a name')
 
@@ -73,6 +102,11 @@ class ApplicabilityAttribute extends Component {
     this.name = name
     this.value = value
   }
+
+  outputXml(parentNode) {
+    const appNode = parentNode.ele('ids:applicability');
+    appNode.ele('ids:attribute', { name: this.name, value: this.value });
+  }
 }
 
 /**
@@ -81,10 +115,18 @@ class ApplicabilityAttribute extends Component {
 class ApplicabilityClassification extends Component {
   constructor({ system, value }) {
     super()
+
     if (!value)
       throw new ModelValidationError('ApplicabilityClassification requires a value')
+
     this.system = system
     this.value = value
+  }
+
+  outputXml(parentNode) {
+    const appNode = parentNode.ele("ids:Applicability")
+
+    appNode.ele("ids:classification", { system: this.system, value: this.value })
   }
 }
 
@@ -107,6 +149,15 @@ class ApplicabilityProperty extends Component {
     this.name = name
     this.value = value
   }
+
+  outputXml(parentNode) {
+    const appNode = parentNode.ele('ids:applicability')
+
+    const propNode = appNode.ele('ids:property', { propertySet: this.propertySet, name: this.name })
+
+    if (this.value)
+      propNode.ele('ids:value').txt(this.value)
+  }
 }
 
 /**
@@ -116,7 +167,7 @@ class ApplicabilityMaterial extends Component {
   constructor({ value }) {
     super()
     if (!value)
-      throw new ModelValidationError('ApplicabilityMaterial requires a `value`.')
+      throw new ModelValidationError('ApplicabilityMaterial requires a value.')
 
     this.value = value;
   }
@@ -128,6 +179,7 @@ class ApplicabilityMaterial extends Component {
 class ApplicabilityPartOf extends Component {
   constructor({ entity, classification, relation }) {
     super()
+
     if (!entity && !classification)
       throw new ModelValidationError('ApplicabilityPartOf requires atleast entity or classification')
 
@@ -135,7 +187,7 @@ class ApplicabilityPartOf extends Component {
       throw new ModelValidationError('ApplicabilityPartOf entity must be an instance of ApplicabilityEntity')
 
     if (classification && !(classification instanceof ApplicabilityClassification))
-      throw new ModelValidationError('ApplicabilityPartOf `classification` must be an instance of ApplicabilityClassification.')
+      throw new ModelValidationError('ApplicabilityPartOf classification must be an instance of ApplicabilityClassification.')
 
     this.entity = entity
     this.classification = classification
@@ -150,7 +202,8 @@ class ApplicabilityPartOf extends Component {
  */
 class RequirementComponent extends Component {
   constructor(value) {
-    super();
+    super()
+
     if (value && !(typeof value === 'string' || value instanceof Restriction))
       throw new ModelValidationError('Requirement value must be a string or an instance of Restriction.')
 
@@ -163,12 +216,13 @@ class RequirementComponent extends Component {
  */
 class RequirementProperty extends RequirementComponent {
   constructor({ propertySet, name, value, dataType }) {
-    super(value); // Pass value to the base class constructor
+    super(value)
+
     if (!propertySet)
-      throw new ModelValidationError('RequirementProperty requires a `propertySet`.')
+      throw new ModelValidationError('RequirementProperty requires a propertySet.')
 
     if (!name)
-      throw new ModelValidationError('RequirementProperty requires a `name`.')
+      throw new ModelValidationError('RequirementProperty requires a name.')
 
     if (dataType && !Enums.IfcDataType.includes(dataType))
       throw new ModelValidationError(`Invalid IfcDataType: ${dataType}`)
@@ -176,6 +230,18 @@ class RequirementProperty extends RequirementComponent {
     this.propertySet = propertySet
     this.name = name
     this.dataType = dataType
+  }
+
+  outputXml(parentNode) {
+    const reqNode = parentNode.ele('ids:requirements')
+    const propNode = reqNode.ele('ids:property', { propertySet: this.propertySet, name: this.name, dataType: this.dataType })
+
+    if (this.value) {
+      if (this.value instanceof Restriction)
+        this.value.outputXml(propNode)
+      else
+        propNode.ele('ids:value').txt(this.value)
+    }
   }
 }
 
@@ -193,7 +259,7 @@ class RequirementProperty extends RequirementComponent {
 class Info {
   constructor({ title, copyright, version, author, date, purpose, milestone, description }) {
     if (!title)
-      throw new ModelValidationError('Info requires a `title`.')
+      throw new ModelValidationError('Info requires a title.')
 
     this.title = title
     this.copyright = copyright
@@ -203,6 +269,28 @@ class Info {
     this.purpose = purpose
     this.milestone = milestone
     this.description = description
+  }
+
+  outputXml(parentNode) {
+    const infoNode = parentNode.ele('ids:info')
+
+    if (this.title)
+      infoNode.ele('ids:title').txt(this.title)
+
+    if (this.copyright)
+      infoNode.ele('ids:copyright').txt(this.copyright)
+
+    if (this.version)
+      infoNode.ele('ids:version').txt(this.version)
+
+    if (this.author)
+      infoNode.ele('ids:author').txt(this.author)
+
+    if (this.date)
+      infoNode.ele('ids:date').txt(this.date)
+
+    if (this.purpose)
+      infoNode.ele('ids:purpose').txt(this.purpose)
   }
 }
 
@@ -226,18 +314,20 @@ class Specification {
 
     if (ifcVersion) {
       const versions = Array.isArray(ifcVersion) ? ifcVersion : [ifcVersion]
-      versions.forEach(v => {
-        if (!Enums.IfcVersion.includes(v))
-          throw new ModelValidationError(`Invalid IfcVersion: ${v}`)
+
+      versions.forEach(version => {
+        if (!Enums.IfcVersion.includes(version))
+          throw new ModelValidationError(`Invalid IfcVersion: ${version}`)
       })
+
       this.ifcVersion = versions
     }
 
-    // Ensure all items in the arrays are valid component instances
     applicability.forEach(f => {
       if (!(f instanceof Component))
         throw new ModelValidationError('All applicability items must be instances of a Component class')
-    });
+    })
+
     requirements.forEach(f => {
       if (!(f instanceof Component))
         throw new ModelValidationError('All requirements items must be instances of a Component class')
@@ -245,6 +335,17 @@ class Specification {
 
     this.applicability = applicability
     this.requirements = requirements
+  }
+
+  outputXml(parentNode) {
+    const specNode = parentNode.ele('ids:specification', {
+      name: this.name,
+      ifcVersion: Array.isArray(this.ifcVersion) ? this.ifcVersion.join(' ') : this.ifcVersion,
+      identifier: this.identifier
+    })
+
+    this.applicability.forEach(app => app.outputXml(specNode))
+    this.requirements.forEach(req => req.outputXml(specNode))
   }
 }
 
@@ -254,13 +355,13 @@ class Specification {
 class Ids {
   constructor({ info, specifications }) {
     if (!info || !(info instanceof Info))
-      throw new ModelValidationError('IDS requires an `info` object of class Info.')
+      throw new ModelValidationError('IDS requires an info object of class Info.')
 
     this.info = info
 
     if (specifications) {
       if (!Array.isArray(specifications))
-        throw new ModelValidationError('`specifications` must be an array.')
+        throw new ModelValidationError('specifications must be an array.')
 
       specifications.forEach(s => {
         if (!(s instanceof Specification))
@@ -270,6 +371,15 @@ class Ids {
     }
     else
       this.specifications = []
+  }
+
+  outputXml(parentNode) {
+    this.info.outputXml(parentNode)
+
+    if (this.specifications && this.specifications.length > 0) {
+      const specsNode = parentNode.ele('ids:specifications')
+      this.specifications.forEach(spec => spec.outputXml(specsNode))
+    }
   }
 }
 
