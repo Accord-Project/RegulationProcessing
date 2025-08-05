@@ -191,11 +191,24 @@ class ApplicabilityPartOf extends Component {
 
     this.entity = entity
     this.classification = classification
-    this.relation = relation;
+    this.relation = relation
+  }
+
+  outputXml(parentNode) {
+    const appNode = parentNode.ele('ids:applicability')
+    const partOfNode = appNode.ele('ids:partOf', { relation: this.relation })
+
+    if (this.entity) {
+      const entityNode = partOfNode.ele('ids:entity')
+
+      if (this.entity.name)
+        entityNode.ele('ids:name').txt(this.entity.name)
+    }
+    if (this.classification)
+      partOfNode.ele('ids:classification', { system: this.classification.system, value: this.classification.value })
+
   }
 }
-
-
 
 /**
  * base class for Requirement components
@@ -208,6 +221,34 @@ class RequirementComponent extends Component {
       throw new ModelValidationError('Requirement value must be a string or an instance of Restriction.')
 
     this.value = value
+  }
+}
+
+class RequirementPartOf extends RequirementComponent {
+  constructor(data = {}) {
+    super()
+
+    if (!data.entity && !data.classification)
+      throw new ModelValidationError('RequirementPartOf requires one of entity or classification.')
+
+    this.entity = data.entity
+    this.classification = data.classification
+    this.relation = data.relation
+  }
+
+  outputXml(parentNode) {
+    const reqNode = parentNode.ele('ids:requirements')
+    const partOfNode = reqNode.ele('ids:partOf', { relation: this.relation })
+
+    if (this.entity) {
+      const entityNode = partOfNode.ele('ids:entity')
+
+      if (this.entity.name)
+        entityNode.ele('ids:name').txt(this.entity.name)
+    }
+
+    if (this.classification)
+      partOfNode.ele('ids:classification', { system: this.classification.system, value: this.classification.value })
   }
 }
 
@@ -295,7 +336,7 @@ class Info {
 }
 
 /**
- * specification> element
+ * specification element
  */
 class Specification {
   constructor({ name, identifier, description, ifcVersion, applicability, requirements }) {
@@ -400,4 +441,5 @@ export {
   Info,
   Specification,
   Ids,
+  RequirementPartOf
 }

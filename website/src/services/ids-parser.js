@@ -35,17 +35,32 @@ function createApplicabilityComponent(component) {
       return new models.ApplicabilityAttribute(attributes)
     case 'material':
       return new models.ApplicabilityMaterial(attributes)
-    default:
-      // FIX: Ignoring partOf for now, we'll come back to it later
-      if (componentType === 'partOf') {
-        console.warn(`Ignoring partOf for now`)
-        // TODO: Implement partOf Section at a later date
-        return null
+    case 'partOf': {
+      console.log("PartOf!!!")
+
+      const partOfData = { relation: attributes.relation }
+      const childComponent = ruleElement.firstElementChild;
+
+      if (childComponent) {
+        // NOTE:  We need to add a applicability parent tag and insert the entity as a child
+        //        here because it's what the createApplicabilityComponent is expecting
+        const tempParent = document.createElement('applicability')
+        tempParent.appendChild(childComponent.cloneNode(true))
+
+        const parsedChild = createApplicabilityComponent(tempParent)
+
+        if (parsedChild instanceof models.ApplicabilityEntity)
+          partOfData.entity = parsedChild
+
+        if (parsedChild instanceof models.ApplicabilityClassification)
+          partOfData.classification = parsedChild
       }
-      // Unknown componentType
+
+      return new models.ApplicabilityPartOf(partOfData)
+    }
+    default:
+      console.log("Default!!!")
       throw new models.ModelValidationError(`Unknown applicability component type: ${componentType}`)
-    // default:
-    //   throw new models.ModelValidationError(`Unknown applicability component type: ${componentType}`);
   }
 }
 
@@ -122,23 +137,54 @@ function createRequirementComponent(componentElement) {
       return new models.RequirementClassification(attributes)
     case 'material':
       return new models.RequirementMaterial(attributes)
-    default:
-      // FIX: Check for 'partOf' and ignore it for now.
-      if (componentType === 'partOf') {
-        console.warn(`Requirement 'partOf' component is not yet supported and is being ignored.`)
-        // TODO: Implement recursive parsing for the 'partOf' component.
-        return null; // Return null to signify it should be skipped.
+    case 'partOf': {
+      console.log("partOf create requirements")
+
+      const attributes = {}
+
+      for (const attr of ruleElement.attributes) {
+        attributes[attr.name] = attr.value
       }
-      // If it's not 'partOf', then it's truly an unknown component.
+
+      const partOfData = { relation: attributes.relation }
+      const childComponent = ruleElement.firstElementChild
+
+      if (childComponent) {
+        // We can reuse the applicability parser since the inner structure is the same
+        const tempParent = document.createElement('applicability')
+
+        tempParent.appendChild(childComponent.cloneNode(true))
+        const parsedChild = createApplicabilityComponent(tempParent)
+
+        if (parsedChild instanceof models.ApplicabilityEntity)
+          partOfData.entity = parsedChild
+
+        if (parsedChild instanceof models.ApplicabilityClassification)
+          partOfData.classification = parsedChild
+      }
+
+      return new models.RequirementPartOf(partOfData)
+    }
+    default:
+      console.log("Default create requirement")
+      const attributes = {}
+
+      for (const attr of ruleElement.attributes) {
+        attributes[attr.name] = attr.value
+      }
+
+      if (componentType === 'attribute')
+        return new models.RequirementAttribute(attributes)
+
+      if (componentType === 'classification')
+        return new models.RequirementClassification(attributes)
+
+      if (componentType === 'material')
+        return new models.RequirementMaterial(attributes)
+
       throw new models.ModelValidationError(`Unknown requirement component type: ${componentType}`)
   }
 
-  // switch (componentType) {
-  //   case 'property':
-  //     return new models.RequirementProperty(attributes)
-  //   default:
-  //     throw new models.ModelValidationError(`Unknown requirement component type: ${componentType}`)
-  // }
 }
 
 export async function parseIdsContent(xmlContent) {
