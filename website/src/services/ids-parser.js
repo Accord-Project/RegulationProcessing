@@ -36,8 +36,6 @@ function createApplicabilityComponent(component) {
     case 'material':
       return new models.ApplicabilityMaterial(attributes)
     case 'partOf': {
-      console.log("PartOf!!!")
-
       const partOfData = { relation: attributes.relation }
       const childComponent = ruleElement.firstElementChild;
 
@@ -69,8 +67,6 @@ function createRequirementComponent(componentElement) {
 
   if (!ruleElement)
     throw new Error("Empty <requirements> tag found.")
-
-  // const componentType = ruleElement.tagName
 
   const componentType = ruleElement.localName
 
@@ -131,15 +127,34 @@ function createRequirementComponent(componentElement) {
       if (nameEl)
         entityData.name = nameEl.textContent
       return new models.RequirementEntity(entityData)
-    case 'attribute':
-      return new models.RequirementAttribute(attributes)
-    case 'classification':
-      return new models.RequirementClassification(attributes)
-    case 'material':
-      return new models.RequirementMaterial(attributes)
-    case 'partOf': {
-      console.log("partOf create requirements")
+    case 'attribute': {
+      const attributes = {}
 
+      for (const attr of ruleElement.attributes) {
+        attributes[attr.name] = attr.value
+      }
+
+      return new models.RequirementAttribute(attributes)
+    }
+    case 'classification': {
+      const attributes = {}
+
+      for (const attr of ruleElement.attributes) {
+        attributes[attr.name] = attr.value
+      }
+
+      return new models.RequirementClassification(attributes)
+    }
+    case 'material': {
+      const attributes = {}
+
+      for (const attr of ruleElement.attributes) {
+        attributes[attr.name] = attr.value
+      }
+
+      return new models.RequirementMaterial(attributes)
+    }
+    case 'partOf': {
       const attributes = {}
 
       for (const attr of ruleElement.attributes) {
@@ -167,20 +182,9 @@ function createRequirementComponent(componentElement) {
     }
     default:
       console.log("Default create requirement")
-      const attributes = {}
 
-      for (const attr of ruleElement.attributes) {
-        attributes[attr.name] = attr.value
-      }
-
-      if (componentType === 'attribute')
-        return new models.RequirementAttribute(attributes)
-
-      if (componentType === 'classification')
-        return new models.RequirementClassification(attributes)
-
-      if (componentType === 'material')
-        return new models.RequirementMaterial(attributes)
+      // if (componentType === 'attribute')
+      //   return new models.RequirementAttribute(attributes)
 
       throw new models.ModelValidationError(`Unknown requirement component type: ${componentType}`)
   }

@@ -15,6 +15,7 @@ declare module 'vue' {
     Header: typeof import('./src/components/header.vue')['default']
     HelloWorld: typeof import('./src/components/HelloWorld.vue')['default']
     MainContent: typeof import('./src/components/MainContent.vue')['default']
+    RestrictionEditor: typeof import('./src/components/RestrictionEditor.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
   }

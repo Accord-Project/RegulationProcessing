@@ -286,14 +286,6 @@ class RequirementProperty extends RequirementComponent {
   }
 }
 
-// TODO:
-// - RequirementEntity
-// - RequirementAttribute
-// - RequirementClassification
-// - RequirementMaterial
-// - RequirementPartOf
-
-
 /**
  * info element.
  */

@@ -56,6 +56,7 @@
           </v-card-actions>
         </v-card>
 
+        <!-- Editor UI -->
         <v-card v-if="viewMode === 'edit'" class="mt-6" elevation="2">
           <v-form @submit.prevent="handleEditFormSubmit">
             <v-card-title class="text-h5 pa-5 bg-secondary">
@@ -63,14 +64,13 @@
             </v-card-title>
             <v-card-text class="pa-5">
               <!-- Info Block -->
-              <p class="text-h6 mb-2">1. Document Info</p>
+              <p class="text-h6 mb-2">Document Info</p>
               <v-text-field v-model="form.info.title" label="Document Title" variant="outlined" density="compact"
                 :rules="[rules.notEmpty]"></v-text-field>
               <v-text-field v-model="form.info.author" label="Author" variant="outlined"
                 density="compact"></v-text-field>
               <v-divider class="my-6"></v-divider>
 
-              <!-- Specifications Loop -->
               <div v-for="(spec, index) in form.specifications" :key="index" class="mb-6 pa-4 border rounded">
                 <p class="text-h6 mb-2">Specification {{ index + 1 }}</p>
                 <v-text-field v-model="spec.name" label="Specification Name" variant="outlined" density="compact"
@@ -79,43 +79,89 @@
                   density="compact"></v-select>
                 <v-divider class="my-4"></v-divider>
 
-                <!-- CHANGED: This section now properly loops through ALL applicability components -->
-                <p class="text-subtitle-1 font-weight-bold">Applies To (Applicability)</p>
+                <div class="d-flex justify-space-between align-center mb-2">
+                  <p class="text-subtitle-1 font-weight-bold">Applies To (Applicability)</p>
+                  <v-btn @click="addApplicabilityComponent(index)" size="small" color="blue" variant="tonal">Add</v-btn>
+                </div>
                 <div v-for="(app, appIndex) in spec.applicability" :key="`app-${appIndex}`"
-                  class="mb-3 pa-2 border-l-4 border-blue-darken-1">
-                  <!-- This block renders a simple Entity component -->
-                  <div v-if="!app.entity && !app.classification">
-                    <p class="text-caption">Entity</p>
-                    <v-text-field v-model="app.name" label="IFC Entity Name" variant="outlined" density="compact"
-                      :rules="[rules.notEmpty]"></v-text-field>
-                  </div>
-                  <!-- NEW: This block renders a nested PartOf component -->
-                  <div v-else>
-                    <p class="text-caption">Part Of</p>
-                    <div class="ml-4">
-                      <p class="text-caption">Entity within PartOf</p>
-                      <v-text-field v-if="app.entity" v-model="app.entity.name" label="Parent Entity Name"
-                        variant="outlined" density="compact" :rules="[rules.notEmpty]"></v-text-field>
-                      <!-- Add a similar block for v-if="app.classification" if needed -->
+                  class="mb-3 pa-2 border-l-4 d-flex align-center">
+                  <div class="flex-grow-1">
+                    <div v-if="isApplicabilityType(app, 'Entity')">
+                      <p class="text-caption">Entity</p>
+                      <v-text-field v-model="app.name" label="IFC Entity Name" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                    </div>
+
+                    <div v-else-if="isApplicabilityType(app, 'Property')">
+                      <p class="text-caption">Property</p>
+                      <v-text-field v-model="app.propertySet" label="Property Set" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                      <v-text-field v-model="app.name" label="Property Name" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                      <v-text-field v-model="app.value" label="Property Value" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                    </div>
+
+                    <div v-else-if="isApplicabilityType(app, 'Classification')">
+                      <p class="text-caption">Classification</p>
+                      <v-text-field v-model="app.system" label="System" variant="outlined"
+                        density="compact"></v-text-field>
+                      <v-text-field v-model="app.value" label="Value" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                    </div>
+
+                    <div v-else-if="isApplicabilityType(app, 'PartOf')">
+                      <p class="text-caption">Part Of</p>
+                      <div class="ml-4">
+                        <p class="text-caption">Entity within PartOf</p>
+                        <v-text-field v-if="app.entity" v-model="app.entity.name" label="Parent Entity Name"
+                          variant="outlined" density="compact" :rules="[rules.notEmpty]"></v-text-field>
+                      </div>
                     </div>
                   </div>
+                  <v-btn @click="deleteApplicabilityComponent(index, appIndex)" icon="mdi-delete" variant="text"
+                    color="red" size="small" class="ml-2"></v-btn>
                 </div>
 
                 <v-divider class="my-4"></v-divider>
-                <p class="text-subtitle-1 font-weight-bold">Requirements</p>
-                <!-- This section is still simplified to the first requirement -->
-                <div v-if="spec.requirements[0]">
-                  <v-text-field v-model="spec.requirements[0].propertySet" label="Property Set" variant="outlined"
-                    density="compact" :rules="[rules.notEmpty]"></v-text-field>
-                  <v-text-field v-model="spec.requirements[0].name" label="Property Name" variant="outlined"
-                    density="compact" :rules="[rules.notEmpty]"></v-text-field>
-                  <div v-if="typeof spec.requirements[0].value === 'object' && spec.requirements[0].value !== null">
-                    <p class="text-caption">This requirement has a complex restriction.</p>
+
+                <div class="d-flex justify-space-between align-center mb-2">
+                  <p class="text-subtitle-1 font-weight-bold">Requirements</p>
+                  <v-btn @click="addRequirementComponent(index)" size="small" color="green" variant="tonal">Add</v-btn>
+                </div>
+                <div v-for="(req, reqIndex) in spec.requirements" :key="`req-${reqIndex}`"
+                  class="mb-3 pa-2 border-l-4 d-flex align-center">
+                  <div class="flex-grow-1">
+                    <div v-if="isRequirementType(req, 'Property')">
+                      <v-text-field v-model="req.propertySet" label="Property Set" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                      <v-text-field v-model="req.name" label="Property Name" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+
+                      <div v-if="typeof req.value === 'object' && req.value !== null"
+                        class="pa-2 border rounded bg-grey-lighten-5">
+                        <p class="text-caption font-weight-bold">Complex Restriction:</p>
+                        <p v-if="req.value.pattern" class="text-caption ml-2">Pattern: <code>{{ req.value.pattern
+                        }}</code></p>
+                        <p v-if="req.value.enumeration" class="text-caption ml-2">Enumeration: {{
+                          req.value.enumeration.length }} value(s)</p>
+                        <v-btn @click="openRestrictionEditor(req.value)" color="grey" variant="tonal" size="small"
+                          class="mt-2">
+                          Edit Restriction
+                        </v-btn>
+                      </div>
+                      <v-text-field v-else v-model="req.value" label="Simple Value" variant="outlined"
+                        density="compact"></v-text-field>
+                    </div>
                   </div>
+                  <v-btn @click="deleteRequirementComponent(index, reqIndex)" icon="mdi-delete" variant="text"
+                    color="red" size="small" class="ml-2"></v-btn>
                 </div>
               </div>
             </v-card-text>
+
             <v-divider></v-divider>
+
             <v-card-actions class="pa-5">
               <v-btn type="submit" color="secondary" variant="flat" block size="large">
                 <v-icon left>mdi-check-circle-outline</v-icon>
@@ -125,62 +171,10 @@
           </v-form>
         </v-card>
 
-        <!-- <v-card v-if="viewMode === 'edit'" class="mt-6" elevation="2"> -->
-        <!--   <v-form @submit.prevent="handleEditFormSubmit"> -->
-        <!--     <v-card-title class="text-h5 pa-5 bg-secondary"> -->
-        <!--       Edit & Validate IDS Content -->
-        <!--     </v-card-title> -->
-        <!--     <v-card-text class="pa-5"> -->
-        <!-- Section 1: Info Block -->
-        <!--       <p class="text-h6 mb-2">1. Document Info</p> -->
-        <!--       <v-text-field v-model="form.info.title" label="Document Title" variant="outlined" density="compact" -->
-        <!--         :rules="[rules.notEmpty]"></v-text-field> -->
-        <!--       <v-text-field v-model="form.info.author" label="Author" variant="outlined" -->
-        <!--         density="compact"></v-text-field> -->
-        <!---->
-        <!--       <v-divider class="my-6"></v-divider> -->
-        <!---->
-        <!-- Loop through each specification to create an editor -->
-        <!--       <div v-for="(spec, index) in form.specifications" :key="index" class="mb-6 pa-4 border rounded"> -->
-        <!--         <p class="text-h6 mb-2">Specification {{ index + 1 }}</p> -->
-        <!--         <v-text-field v-model="spec.name" label="Specification Name" variant="outlined" density="compact" -->
-        <!--           :rules="[rules.notEmpty]"></v-text-field> -->
-        <!--         <v-select v-model="spec.ifcVersion" :items="ifcVersionOptions" label="IFC Version" variant="outlined" -->
-        <!--           density="compact"></v-select> -->
-        <!--         <v-divider class="my-4"></v-divider> -->
-        <!--         <p class="text-subtitle-1 font-weight-bold">Applies To (Applicability)</p> -->
-        <!--         <v-text-field v-if="spec.applicability[0]" v-model="spec.applicability[0].name" label="IFC Entity Name" -->
-        <!--           variant="outlined" density="compact" :rules="[rules.notEmpty]"></v-text-field> -->
-        <!--         <v-divider class="my-4"></v-divider> -->
-        <!--         <p class="text-subtitle-1 font-weight-bold">Requirements</p> -->
-        <!--         <div v-if="spec.requirements[0]"> -->
-        <!--           <v-text-field v-model="spec.requirements[0].propertySet" label="Property Set" variant="outlined" -->
-        <!--             density="compact" :rules="[rules.notEmpty]"></v-text-field> -->
-        <!--           <v-text-field v-model="spec.requirements[0].name" label="Property Name" variant="outlined" -->
-        <!--             density="compact" :rules="[rules.notEmpty]"></v-text-field> -->
-        <!--           <v-text-field v-if="typeof spec.requirements[0].value === 'string'" -->
-        <!--             v-model="spec.requirements[0].value" label="Required Value" variant="outlined" -->
-        <!--             density="compact"></v-text-field> -->
-        <!--         </div> -->
-        <!--       </div> -->
-        <!--     </v-card-text> -->
-        <!---->
-        <!--     <v-divider></v-divider> -->
-        <!---->
-        <!--     <v-card-actions class="pa-5"> -->
-        <!--       <v-btn type="submit" color="secondary" variant="flat" block size="large"> -->
-        <!--         <v-icon left>mdi-check-circle-outline</v-icon> -->
-        <!--         Re-Validate Changes -->
-        <!--       </v-btn> -->
-        <!--     </v-card-actions> -->
-        <!--   </v-form> -->
-        <!-- </v-card> -->
-
         <v-alert v-if="validationMessage" :type="validationStatus" class="mt-4" prominent border="start" closable
           @click:close="validationMessage = null">
           <h3 class="text-h6">{{ validationStatus === 'success' ? 'Validation Successful!' : 'Validation Error' }}</h3>
           {{ validationMessage }}
-          <!-- NEW: Add Download Button on Success -->
           <template v-if="validationStatus === 'success'">
             <v-divider class="my-3"></v-divider>
             <v-btn @click="downloadFile" color="white" variant="outlined">
@@ -221,8 +215,13 @@
                   <p class="text-subtitle-2">Applies To:</p>
                   <v-chip v-for="(app, appIdx) in spec.applicability" :key="`app-${appIdx}`" size="small"
                     class="mr-2 mt-1" color="blue-lighten-5" text-color="blue-darken-2">
-                    {{ app.constructor.name.replace('Applicability', '') }}: {{ app.name }} {{ app.value ? `=
-                    ${app.value}` : '' }}
+                    <span v-if="app.constructor.name === 'ApplicabilityPartOf'">
+                      PartOf: {{ app.entity ? app.entity.name : (app.classification ? app.classification.value : 'N/A')
+                      }}
+                    </span>
+                    <span v-else>
+                      {{ app.constructor.name.replace('Applicability', '') }}: {{ app.name }}
+                    </span>
                   </v-chip>
                 </div>
 
@@ -238,6 +237,9 @@
             </v-card-text>
           </v-card>
         </div>
+
+        <RestrictionEditor :is-open="isRestrictionEditorOpen" :restriction="currentRestriction"
+          @close="closeRestrictionEditor" @save="handleSaveRestriction" />
       </v-col>
     </v-row>
   </v-container>
@@ -254,10 +256,12 @@ import {
   ApplicabilityEntity,
   RequirementProperty,
   ModelValidationError,
+  ApplicabilityPartOf,
   Enums,
   Restriction
 } from '@/models/ids-models.js'
 import { writeIdsToString } from '@/services/ids-writer'
+import RestrictionEditor from './RestrictionEditor.vue'
 
 // State
 const selectedFile = ref(null)
@@ -276,6 +280,10 @@ const ifcVersionOptions = Enums.IfcVersion
 
 const downloadableContent = ref(null)
 
+const isRestrictionEditorOpen = ref(false)
+const currentRestriction = ref(null)
+let restrictionTarget = null
+
 // Rules
 const rules = {
   required: value => (value && value.length > 0) || 'An IDS file is required.',
@@ -284,9 +292,29 @@ const rules = {
 
 // handlers
 
-// Checks if a file has been select
-// TODO: this could be more robust we need to throw errors if the file isn't compatible
-//
+const isApplicabilityType = (appData, type) => {
+  if (type === 'Property')
+    return !!appData.propertySet
+
+  if (type === 'Classification')
+    return !!appData.system
+
+  if (type === 'PartOf')
+    return !!appData.entity || !!appData.classification
+
+  if (type === 'Entity')
+    return !!appData.name && !appData.propertySet && !appData.system && !appData.entity && !appData.classification
+
+  return false
+}
+
+const isRequirementType = (reqData, type) => {
+  if (type === 'Property')
+    return 'propertySet' in reqData
+
+  return false
+}
+
 const handleFileSubmit = async () => {
   console.log("Handle file submit start", selectedFile)
 
@@ -306,9 +334,7 @@ const handleFileSubmit = async () => {
     idsData.value = parsedContent
   }
   catch (e) {
-    // Update error.value if something goes wrong
     error.value = e.message
-    // Currently just output to the console
     console.error("Something went wrong: ", e.message)
   }
   finally {
@@ -319,8 +345,8 @@ const handleFileSubmit = async () => {
 
 const enterEditMode = () => {
   console.log("Ender Edit Mode")
-  populateEditFormData(idsData.value);
-  viewMode.value = 'edit'; // Switch to the editor view
+  populateEditFormData(idsData.value)
+  viewMode.value = 'edit'
 }
 
 const populateEditFormData = (data) => {
@@ -329,7 +355,6 @@ const populateEditFormData = (data) => {
   if (!data)
     return
 
-  // Convert the data into JSON
   const plainData = JSON.parse(JSON.stringify(data))
 
   console.log("test 1: ", plainData.info)
@@ -356,40 +381,36 @@ const readFileAsText = (fileObject) => {
 }
 
 const handleEditFormSubmit = () => {
-
-  console.log("Edit form submit handler")
-
   validationMessage.value = null
 
   try {
     const info = new Info({ ...form.info })
 
     const specifications = form.specifications.map(specData => {
-      // const applicability = specData.applicability.map(app => new ApplicabilityEntity({ ...app }))
-
       const applicability = specData.applicability.map(appData => {
-        // We check for the presence of 'entity' or 'classification' properties to identify a PartOf object
-        if (appData.entity || appData.classification) {
-          // Re-create the nested entity before creating the partOf
-          const nestedEntity = appData.entity ? new ApplicabilityEntity(appData.entity) : null;
-          // Add similar logic for nested classification if needed
-          return new ApplicabilityPartOf({ ...appData, entity: nestedEntity });
+        if (isApplicabilityType(appData, 'PartOf')) {
+          const nestedEntity = appData.entity ? new ApplicabilityEntity(appData.entity) : null
+          return new ApplicabilityPartOf({ ...appData, entity: nestedEntity })
         }
-        if (appData.propertySet) return new ApplicabilityProperty({ ...appData });
-        // Default to ApplicabilityEntity if no other unique properties are found
-        return new ApplicabilityEntity({ ...appData });
-      });
 
-      // const requirements = specData.requirements.map(req => new RequirementProperty({ ...req }))
+        if (isApplicabilityType(appData, 'Property'))
+          return new ApplicabilityProperty({ ...appData })
+
+        return new ApplicabilityEntity({ ...appData })
+      })
+
       const requirements = specData.requirements.map(reqData => {
         const requirementPayload = { ...reqData }
 
-        if (requirementPayload.value && typeof requirementPayload.value === 'object' && requirementPayload.value !== null) {
+        if (requirementPayload.value && typeof requirementPayload.value === 'object' && requirementPayload.value !== null)
           requirementPayload.value = new Restriction({ ...requirementPayload.value })
-        }
+
+        if (isRequirementType(reqData, 'Property'))
+          return new RequirementProperty(requirementPayload)
 
         return new RequirementProperty(requirementPayload)
       })
+
       return new Specification({ ...specData, applicability, requirements })
     })
 
@@ -398,22 +419,15 @@ const handleEditFormSubmit = () => {
     idsData.value = validatedIdsObject
 
     downloadableContent.value = writeIdsToString(validatedIdsObject)
-
     validationStatus.value = 'success'
     validationMessage.value = "Your changes are valid and have been saved!"
-
-    console.log("Validation: ", validationMessage, validationStatus)
   }
   catch (e) {
-    console.log("Error: ", e.message)
     validationStatus.value = 'error'
-    if (e instanceof ModelValidationError) {
-      console.log("Part 1")
+
+    if (e instanceof ModelValidationError)
       validationMessage.value = e.message
-      error.value = e.message
-    }
     else {
-      console.log("part 2")
       validationMessage.value = "An unexpected error occurred during validation."
       console.error(e)
     }
@@ -439,6 +453,28 @@ const downloadFile = () => {
   document.body.removeChild(link)
 }
 
+const addApplicabilityComponent = (specIndex) => {
+  form.specifications[specIndex].applicability.push({
+    name: 'Ifc...'
+  })
+}
+
+const deleteApplicabilityComponent = (specIndex, appIndex) => {
+  form.specifications[specIndex].applicability.splice(appIndex, 1)
+}
+
+const addRequirementComponent = (specIndex) => {
+  form.specifications[specIndex].requirements.push({
+    propertySet: '',
+    name: '',
+    value: null
+  })
+}
+
+const deleteRequirementComponent = (specIndex, reqIndex) => {
+  form.specifications[specIndex].requirements.splice(reqIndex, 1)
+}
+
 const resetState = () => {
   isLoading.value = false
   error.value = null
@@ -447,5 +483,24 @@ const resetState = () => {
   viewMode.value = 'initial'
   form.info = {}
   form.specifications = []
+}
+
+const openRestrictionEditor = (restrictionObject) => {
+  restrictionTarget = restrictionObject
+  currentRestriction.value = restrictionObject
+  isRestrictionEditorOpen.value = true
+}
+
+const closeRestrictionEditor = () => {
+  isRestrictionEditorOpen.value = false
+  currentRestriction.value = null
+  restrictionTarget = null
+}
+
+const handleSaveRestriction = (editedRestriction) => {
+  if (restrictionTarget)
+    Object.assign(restrictionTarget, editedRestriction)
+
+  closeRestrictionEditor()
 }
 </script>
