@@ -81,17 +81,31 @@
 
                 <div class="d-flex justify-space-between align-center mb-2">
                   <p class="text-subtitle-1 font-weight-bold">Applies To (Applicability)</p>
-                  <v-btn @click="addApplicabilityComponent(index)" size="small" color="blue" variant="tonal">Add</v-btn>
+                  <v-menu>
+                    <template v-slot:activator="{ props }">
+                      <v-btn v-bind="props" size="small" color="blue" variant="tonal">Add</v-btn>
+                    </template>
+                    <v-list dense>
+                      <v-list-item @click="addApplicabilityComponent(index, 'Entity')" title="Entity"></v-list-item>
+                      <v-list-item @click="addApplicabilityComponent(index, 'Property')" title="Property"></v-list-item>
+                      <v-list-item @click="addApplicabilityComponent(index, 'Classification')"
+                        title="Classification"></v-list-item>
+                      <v-list-item @click="addApplicabilityComponent(index, 'Attribute')"
+                        title="Attribute"></v-list-item>
+                      <v-list-item @click="addApplicabilityComponent(index, 'Material')" title="Material"></v-list-item>
+                    </v-list>
+                  </v-menu>
                 </div>
                 <div v-for="(app, appIndex) in spec.applicability" :key="`app-${appIndex}`"
                   class="mb-3 pa-2 border-l-4 d-flex align-center">
                   <div class="flex-grow-1">
+                    <!-- Entity -->
                     <div v-if="isApplicabilityType(app, 'Entity')">
                       <p class="text-caption">Entity</p>
                       <v-text-field v-model="app.name" label="IFC Entity Name" variant="outlined" density="compact"
                         :rules="[rules.notEmpty]"></v-text-field>
                     </div>
-
+                    <!-- Property -->
                     <div v-else-if="isApplicabilityType(app, 'Property')">
                       <p class="text-caption">Property</p>
                       <v-text-field v-model="app.propertySet" label="Property Set" variant="outlined" density="compact"
@@ -101,7 +115,7 @@
                       <v-text-field v-model="app.value" label="Property Value" variant="outlined" density="compact"
                         :rules="[rules.notEmpty]"></v-text-field>
                     </div>
-
+                    <!-- Classification -->
                     <div v-else-if="isApplicabilityType(app, 'Classification')">
                       <p class="text-caption">Classification</p>
                       <v-text-field v-model="app.system" label="System" variant="outlined"
@@ -109,7 +123,21 @@
                       <v-text-field v-model="app.value" label="Value" variant="outlined" density="compact"
                         :rules="[rules.notEmpty]"></v-text-field>
                     </div>
-
+                    <!-- NEW: Attribute Editor -->
+                    <div v-else-if="isApplicabilityType(app, 'Attribute')">
+                      <p class="text-caption">Attribute</p>
+                      <v-text-field v-model="app.name" label="Attribute Name" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                      <v-text-field v-model="app.value" label="Attribute Value" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                    </div>
+                    <!-- NEW: Material Editor -->
+                    <div v-else-if="isApplicabilityType(app, 'Material')">
+                      <p class="text-caption">Material</p>
+                      <v-text-field v-model="app.value" label="Material Value" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                    </div>
+                    <!-- PartOf -->
                     <div v-else-if="isApplicabilityType(app, 'PartOf')">
                       <p class="text-caption">Part Of</p>
                       <div class="ml-4">
@@ -245,7 +273,6 @@
   </v-container>
 </template>
 
-
 <script setup>
 import { ref } from 'vue'
 import { parseIdsContent } from '@/services/ids-parser'
@@ -253,13 +280,17 @@ import {
   Ids,
   Info,
   Specification,
-  ApplicabilityEntity,
-  RequirementProperty,
+  Restriction,
   ModelValidationError,
-  ApplicabilityPartOf,
   Enums,
-  Restriction
-} from '@/models/ids-models.js'
+  ApplicabilityEntity,
+  ApplicabilityProperty,
+  ApplicabilityClassification,
+  ApplicabilityAttribute,
+  ApplicabilityMaterial,
+  ApplicabilityPartOf,
+  RequirementProperty
+} from '@/models/ids-models.js';
 import { writeIdsToString } from '@/services/ids-writer'
 import RestrictionEditor from './RestrictionEditor.vue'
 
@@ -292,18 +323,25 @@ const rules = {
 
 // handlers
 
+// --- Helper functions ---
 const isApplicabilityType = (appData, type) => {
   if (type === 'Property')
-    return !!appData.propertySet
+    return 'propertySet' in appData
 
   if (type === 'Classification')
-    return !!appData.system
+    return 'system' in appData
+
+  if (type === 'Attribute')
+    return 'name' in appData && 'value' in appData && !('propertySet' in appData) && !('system' in appData)
+
+  if (type === 'Material')
+    return 'value' in appData && !('name' in appData) && !('system' in appData) && !('propertySet' in appData)
 
   if (type === 'PartOf')
-    return !!appData.entity || !!appData.classification
+    return 'entity' in appData || 'classification' in appData
 
   if (type === 'Entity')
-    return !!appData.name && !appData.propertySet && !appData.system && !appData.entity && !appData.classification
+    return 'name' in appData && !('propertySet' in appData) && !('system' in appData) && !('value' in appData)
 
   return false
 }
@@ -392,9 +430,17 @@ const handleEditFormSubmit = () => {
           const nestedEntity = appData.entity ? new ApplicabilityEntity(appData.entity) : null
           return new ApplicabilityPartOf({ ...appData, entity: nestedEntity })
         }
-
         if (isApplicabilityType(appData, 'Property'))
           return new ApplicabilityProperty({ ...appData })
+
+        if (isApplicabilityType(appData, 'Classification'))
+          return new ApplicabilityClassification({ ...appData })
+
+        if (isApplicabilityType(appData, 'Attribute'))
+          return new ApplicabilityAttribute({ ...appData })
+
+        if (isApplicabilityType(appData, 'Material'))
+          return new ApplicabilityMaterial({ ...appData })
 
         return new ApplicabilityEntity({ ...appData })
       })
@@ -453,10 +499,26 @@ const downloadFile = () => {
   document.body.removeChild(link)
 }
 
-const addApplicabilityComponent = (specIndex) => {
-  form.specifications[specIndex].applicability.push({
-    name: 'Ifc...'
-  })
+
+const addApplicabilityComponent = (specIndex, type) => {
+  let newComponent = {}
+
+  if (type === 'Entity')
+    newComponent = { name: 'Ifc...' }
+
+  if (type === 'Property')
+    newComponent = { propertySet: '', name: '', value: '' }
+
+  if (type === 'Classification')
+    newComponent = { system: '', value: '' }
+
+  if (type === 'Attribute')
+    newComponent = { name: '', value: '' }
+
+  if (type === 'Material')
+    newComponent = { value: '' }
+
+  form.specifications[specIndex].applicability.push(newComponent)
 }
 
 const deleteApplicabilityComponent = (specIndex, appIndex) => {

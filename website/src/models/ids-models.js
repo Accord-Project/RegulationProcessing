@@ -169,7 +169,12 @@ class ApplicabilityMaterial extends Component {
     if (!value)
       throw new ModelValidationError('ApplicabilityMaterial requires a value.')
 
-    this.value = value;
+    this.value = value
+  }
+
+  outputXml(parentNode) {
+    const materialNode = parentNode.ele('ids:material')
+    materialNode.ele('ids:value').txt(this.value)
   }
 }
 
