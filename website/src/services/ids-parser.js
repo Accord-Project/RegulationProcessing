@@ -1,175 +1,163 @@
 import * as models from '@/models/ids-models.js'
 
-function createApplicabilityComponent(component) {
-  const ruleElement = component.firstElementChild;
+/**
+ * Parses the string content of an IDS file into a structured Ids model.
+ * @param {string} xmlContent - The string content of the .ids file.
+ * @returns {models.Ids} An instance of the Ids class.
+ */
+export function parseIdsContent(xmlContent) {
+  const parser = new DOMParser()
+  const xmlDoc = parser.parseFromString(xmlContent, "application/xml")
 
-  if (!ruleElement)
-    throw new Error("Empty <applicability> tag found.");
+  const errorNode = xmlDoc.querySelector("parsererror")
+  if (errorNode)
+    throw new Error("XML parsing error: " + errorNode.textContent)
 
-  // const componentType = ruleElement.tagName;
-  const componentType = ruleElement.localName;
+  const infoNode = xmlDoc.querySelector("info")
 
-  const attributes = {};
-  for (const attr of ruleElement.attributes) {
-    attributes[attr.name] = attr.value;
-  }
+  const info = new models.Info({
+    title: infoNode?.querySelector("title")?.textContent,
+    copyright: infoNode?.querySelector("copyright")?.textContent,
+    version: infoNode?.querySelector("version")?.textContent,
+    author: infoNode?.querySelector("author")?.textContent,
+    date: infoNode?.querySelector("date")?.textContent,
+    purpose: infoNode?.querySelector("purpose")?.textContent,
+  })
+
+  const specificationsNode = xmlDoc.querySelector("specifications")
+
+  const specifications = Array.from(specificationsNode?.children || []).map(specElement => {
+    const applicabilityNodes = specElement.querySelectorAll("applicability > *")
+    const requirementNodes = specElement.querySelectorAll("requirements > *")
+
+    const applicabilityModels = Array.from(applicabilityNodes).map(node => createApplicabilityComponent(node)).filter(Boolean)
+    const requirementModels = Array.from(requirementNodes).map(node => createRequirementComponent(node)).filter(Boolean)
+
+    if (applicabilityModels.length === 0 || requirementModels.length === 0) {
+      console.warn(`Specification "${specElement.getAttribute('name')}" was skipped because it has no supported applicability or requirement rules.`)
+      return null
+    }
+
+    return new models.Specification({
+      name: specElement.getAttribute("name"),
+      ifcVersion: specElement.getAttribute("ifcVersion")?.split(" "),
+      identifier: specElement.getAttribute("identifier"),
+      applicability: applicabilityModels,
+      requirements: requirementModels,
+    })
+  }).filter(Boolean)
+
+  return new models.Ids({ info, specifications })
+}
+
+/**
+ * Creates an Applicability component model from a DOM element.
+ * The function now receives the component tag (<entity>, <property>) directly.
+ * @param {Element} componentElement - The DOM element for the component.
+ * @returns {models.Component|null} An instance of a Component class or null if unsupported.
+ */
+function createApplicabilityComponent(componentElement) {
+  const componentType = componentElement.tagName.split(':')[1] || componentElement.tagName
 
   switch (componentType) {
     case 'entity': {
-      const entityData = {}
-      const nameEl = ruleElement.querySelector('name')
-      const predefinedTypeEl = ruleElement.querySelector('predefinedType')
-      if (nameEl)
-        entityData.name = nameEl.textContent
-
-      if (predefinedTypeEl)
-        entityData.predefinedType = predefinedTypeEl.textContent
-
-      return new models.ApplicabilityEntity(entityData)
+      const nameContent = componentElement.querySelector('name')?.textContent
+      return new models.ApplicabilityEntity({ name: nameContent })
     }
-    case 'property':
-      return new models.ApplicabilityProperty(attributes)
-    case 'classification':
-      return new models.ApplicabilityClassification(attributes)
-    case 'attribute':
-      return new models.ApplicabilityAttribute(attributes)
-    case 'material':
-      return new models.ApplicabilityMaterial(attributes)
+    case 'property': {
+      const propData = {
+        propertySet: componentElement.getAttribute('propertySet'),
+        name: componentElement.getAttribute('name'),
+        value: componentElement.querySelector('value')?.textContent
+      }
+      return new models.ApplicabilityProperty(propData)
+    }
+    case 'classification': {
+      const classData = {
+        system: componentElement.getAttribute('system'),
+        value: componentElement.querySelector('value')?.textContent
+      }
+      return new models.ApplicabilityClassification(classData)
+    }
+    case 'attribute': {
+      const attrData = {
+        name: componentElement.querySelector('name')?.textContent,
+        value: componentElement.querySelector('value')?.textContent
+      }
+      return new models.ApplicabilityAttribute(attrData)
+    }
+    case 'material': {
+      return new models.ApplicabilityMaterial({ value: componentElement.querySelector('value')?.textContent })
+    }
     case 'partOf': {
-      const partOfData = { relation: attributes.relation }
-      const childComponent = ruleElement.firstElementChild;
-
+      const partOfData = { relation: componentElement.getAttribute('relation') }
+      const childComponent = componentElement.firstElementChild
       if (childComponent) {
-        // NOTE:  We need to add a applicability parent tag and insert the entity as a child
-        //        here because it's what the createApplicabilityComponent is expecting
-        const tempParent = document.createElement('applicability')
-        tempParent.appendChild(childComponent.cloneNode(true))
-
-        const parsedChild = createApplicabilityComponent(tempParent)
-
+        const parsedChild = createApplicabilityComponent(childComponent)
         if (parsedChild instanceof models.ApplicabilityEntity)
           partOfData.entity = parsedChild
 
         if (parsedChild instanceof models.ApplicabilityClassification)
           partOfData.classification = parsedChild
       }
-
       return new models.ApplicabilityPartOf(partOfData)
     }
     default:
-      console.log("Default!!!")
-      throw new models.ModelValidationError(`Unknown applicability component type: ${componentType}`)
+      console.warn(`Unsupported applicability component type: ${componentType}`)
+      return null
   }
 }
 
+/**
+ * Creates a Requirement component model from a DOM element.
+ * @param {Element} componentElement - The DOM element for the component.
+ * @returns {models.Component|null} An instance of a Component class or null if unsupported.
+ */
 function createRequirementComponent(componentElement) {
-  const ruleElement = componentElement.firstElementChild
+  const componentType = componentElement.tagName.split(':')[1] || componentElement.tagName
+  const valueNode = componentElement.querySelector('value')
+  let value = null
 
-  if (!ruleElement)
-    throw new Error("Empty <requirements> tag found.")
-
-  const componentType = ruleElement.localName
-
-  const attributes = {}
-
-  for (const attr of ruleElement.attributes) {
-    attributes[attr.name] = attr.value
+  if (valueNode) {
+    const restrictionNode = valueNode.querySelector('restriction')
+    if (restrictionNode) {
+      value = new models.Restriction({
+        baseType: restrictionNode.getAttribute('base'),
+        pattern: restrictionNode.querySelector('pattern')?.getAttribute('value'),
+        enumeration: Array.from(restrictionNode.querySelectorAll('enumeration')).map(e => e.getAttribute('value'))
+      })
+    }
+    else
+      value = valueNode.textContent
   }
 
   switch (componentType) {
     case 'property': {
-      const propData = {}
-
-      for (const attr of ruleElement.attributes)
-        propData[attr.name] = attr.value
-
-      console.log("PropData: ", propData)
-
-      const valueElement = ruleElement.querySelector('value')
-
-      console.log("valueElement: ", valueElement)
-
-      if (valueElement) {
-        const restrictionElement = valueElement.firstElementChild
-
-        if (restrictionElement && restrictionElement.localName === 'restriction') {
-          const restrictionData = { baseType: restrictionElement.getAttribute('base') }
-
-          for (const child of restrictionElement.children) {
-            const key = child.localName
-
-            if (key === 'enumeration') {
-              if (!restrictionData.enumeration)
-                restrictionData.enumeration = []
-
-              restrictionData.enumeration.push(child.getAttribute('value'))
-            }
-            else {
-              const camelKey = key.replace(/-\w/g, m => m[1].toUpperCase())
-              restrictionData[camelKey] = child.getAttribute('value')
-            }
-          }
-          propData.value = new models.Restriction(restrictionData)
-        }
-        else {
-          propData.value = valueElement.textContent.trim()
-        }
+      const propData = {
+        propertySet: componentElement.getAttribute('propertySet'),
+        name: componentElement.getAttribute('name'),
+        dataType: componentElement.getAttribute('dataType'),
+        value: value
       }
-      return new models.RequirementProperty(propData);
-      // console.log("TESTING!!!!")
-      // TODO: This is throwing an error about propertySet
-      // console.log(new models.RequirementProperty(attributes))
-      // return new models.RequirementProperty(attributes)
+      return new models.RequirementProperty(propData)
     }
-    case 'entity':
-      const entityData = {}
-      const nameEl = ruleElement.querySelector('name')
-      if (nameEl)
-        entityData.name = nameEl.textContent
-      return new models.RequirementEntity(entityData)
+    case 'entity': {
+      return new models.RequirementEntity({ name: componentElement.querySelector('name')?.textContent })
+    }
     case 'attribute': {
-      const attributes = {}
-
-      for (const attr of ruleElement.attributes) {
-        attributes[attr.name] = attr.value
-      }
-
-      return new models.RequirementAttribute(attributes)
+      return new models.RequirementAttribute({ name: componentElement.querySelector('name')?.textContent, value })
     }
     case 'classification': {
-      const attributes = {}
-
-      for (const attr of ruleElement.attributes) {
-        attributes[attr.name] = attr.value
-      }
-
-      return new models.RequirementClassification(attributes)
+      return new models.RequirementClassification({ system: componentElement.getAttribute('system'), value })
     }
     case 'material': {
-      const attributes = {}
-
-      for (const attr of ruleElement.attributes) {
-        attributes[attr.name] = attr.value
-      }
-
-      return new models.RequirementMaterial(attributes)
+      return new models.RequirementMaterial({ value })
     }
     case 'partOf': {
-      const attributes = {}
-
-      for (const attr of ruleElement.attributes) {
-        attributes[attr.name] = attr.value
-      }
-
-      const partOfData = { relation: attributes.relation }
-      const childComponent = ruleElement.firstElementChild
-
+      const partOfData = { relation: componentElement.getAttribute('relation') }
+      const childComponent = componentElement.firstElementChild
       if (childComponent) {
-        // We can reuse the applicability parser since the inner structure is the same
-        const tempParent = document.createElement('applicability')
-
-        tempParent.appendChild(childComponent.cloneNode(true))
-        const parsedChild = createApplicabilityComponent(tempParent)
+        const parsedChild = createApplicabilityComponent(childComponent)
 
         if (parsedChild instanceof models.ApplicabilityEntity)
           partOfData.entity = parsedChild
@@ -181,79 +169,9 @@ function createRequirementComponent(componentElement) {
       return new models.RequirementPartOf(partOfData)
     }
     default:
-      console.log("Default create requirement")
+      console.warn(`Unsupported requirement component type: ${componentType}`)
 
-      // if (componentType === 'attribute')
-      //   return new models.RequirementAttribute(attributes)
-
-      throw new models.ModelValidationError(`Unknown requirement component type: ${componentType}`)
+      return null
   }
-
 }
 
-export async function parseIdsContent(xmlContent) {
-  const parser = new DOMParser()
-  const xmlDoc = parser.parseFromString(xmlContent, "application/xml")
-
-  // Check for parsing errors
-  const parseError = xmlDoc.querySelector("parsererror")
-
-  if (parseError)
-    throw new Error(`XML Parsing Error: ${parseError.textContent}`)
-
-  const idsRoot = xmlDoc.querySelector("ids")
-
-  if (!idsRoot)
-    throw new Error('No "ids" root element found. The file may not be a valid IDS document')
-
-  const infoElement = idsRoot.querySelector("info")
-
-  const infoData = {
-    title: infoElement.querySelector("title")?.textContent,
-    copyright: infoElement.querySelector("copyright")?.textContent,
-    version: infoElement.querySelector("version")?.textContent,
-    author: infoElement.querySelector("author")?.textContent,
-    date: infoElement.querySelector("date")?.textContent,
-    purpose: infoElement.querySelector("purpose")?.textContent,
-  }
-  const infoModel = new models.Info(infoData)
-
-  let specificationsModels = []
-  const specElements = idsRoot.querySelectorAll("specifications > specification")
-
-  for (const specElement of specElements) {
-    const specAttributes = {}
-    for (const attr of specElement.attributes) {
-      specAttributes[attr.name] = attr.value
-    }
-
-    // Process applicability
-    const applicabilityElements = specElement.querySelectorAll("applicability")
-    // const applicabilityModels = Array.from(applicabilityElements).map(createApplicabilityComponent)
-    // NOTE: adding the filter(boolean) to the end of the map lets us ignore the null values from
-    //        when we're skipping the partOf section
-    // TODO: remove the filter(boolean) part when we're reintroducing the partOf section
-    const applicabilityModels = Array.from(applicabilityElements).map(createApplicabilityComponent).filter(Boolean);
-
-    // Process requirements
-    const requirementElements = specElement.querySelectorAll("requirements")
-    // NOTE: Same as the applicabilityModels, we're ignoring null
-    // TODO: Same as applicabilityModels, we need to update this when we add partOf again
-    const requirementModels = Array.from(requirementElements).map(createRequirementComponent).filter(Boolean)
-
-    if (applicabilityModels.length === 0 || requirementModels.length === 0) {
-      const specName = specElement.getAttribute('name') || 'Unnamed';
-      console.warn(`Skipping specification "${specName}" because it has no supported applicability or requirement components.`);
-      continue;
-    }
-
-    const specModel = new models.Specification({
-      ...specAttributes,
-      applicability: applicabilityModels,
-      requirements: requirementModels,
-    })
-    specificationsModels.push(specModel)
-  }
-
-  return new models.Ids({ info: infoModel, specifications: specificationsModels })
-}

@@ -25,7 +25,7 @@ class Component {
   }
 
   outputXml(parentNode) {
-    throw new Error(`outputXml() method not implemented for ${this.constructor.name}`);
+    throw new Error(`outputXml() method not implemented for ${this.constructor.name}`)
   }
 }
 
@@ -104,8 +104,8 @@ class ApplicabilityAttribute extends Component {
   }
 
   outputXml(parentNode) {
-    const appNode = parentNode.ele('ids:applicability');
-    appNode.ele('ids:attribute', { name: this.name, value: this.value });
+    const appNode = parentNode.ele('ids:applicability')
+    appNode.ele('ids:attribute', { name: this.name, value: this.value })
   }
 }
 
@@ -404,7 +404,7 @@ class Ids {
       specifications.forEach(s => {
         if (!(s instanceof Specification))
           throw new ModelValidationError('All specifications must be instances of the Specification class.')
-      });
+      })
       this.specifications = specifications
     }
     else
@@ -418,6 +418,82 @@ class Ids {
       const specsNode = parentNode.ele('ids:specifications')
       this.specifications.forEach(spec => spec.outputXml(specsNode))
     }
+  }
+}
+
+class RequirementAttribute extends Component {
+  constructor({ name, value }) {
+    super()
+
+    if (!name)
+      throw new ModelValidationError('RequirementAttribute requires a name')
+
+    this.name = name
+    this.value = value
+  }
+
+  outputXml(parentNode) {
+    const attrNode = parentNode.ele('ids:attribute')
+    attrNode.ele('ids:name').txt(this.name)
+
+    if (this.value)
+      attrNode.ele('ids:value').txt(this.value)
+  }
+}
+
+class RequirementClassification extends Component {
+  constructor({ system, value }) {
+    super()
+    if (!value)
+      throw new ModelValidationError('RequirementClassification requires a value')
+
+    this.system = system
+    this.value = value
+  }
+
+  outputXml(parentNode) {
+    const classNode = parentNode.ele('ids:classification')
+
+    if (this.system)
+      classNode.att('system', this.system)
+
+    classNode.ele('ids:value').txt(this.value)
+  }
+}
+
+class RequirementEntity extends Component {
+  constructor({ name, predefinedType }) {
+    super()
+    if (!name)
+      throw new ModelValidationError('RequirementEntity requires a name')
+
+    this.name = name
+    this.predefinedType = predefinedType
+  }
+
+  outputXml(parentNode) {
+    const entityNode = parentNode.ele('ids:entity')
+
+    if (this.name)
+      entityNode.ele('ids:name').txt(this.name)
+
+    if (this.predefinedType)
+      entityNode.ele('ids:predefinedType').txt(this.predefinedType)
+  }
+}
+
+class RequirementMaterial extends RequirementComponent {
+  constructor({ value }) {
+    super(value)
+  }
+
+  outputXml(parentNode) {
+    const materialNode = parentNode.ele('ids:material')
+
+    if (this.value instanceof Restriction)
+      this.value.outputXml(materialNode)
+    else if (this.value)
+      materialNode.ele('ids:value').txt(this.value)
   }
 }
 
@@ -438,5 +514,9 @@ export {
   Info,
   Specification,
   Ids,
-  RequirementPartOf
+  RequirementPartOf,
+  RequirementAttribute,
+  RequirementClassification,
+  RequirementEntity,
+  RequirementMaterial
 }

@@ -153,26 +153,41 @@
 
                 <v-divider class="my-4"></v-divider>
 
+                <!-- Requirements Editor -->
                 <div class="d-flex justify-space-between align-center mb-2">
                   <p class="text-subtitle-1 font-weight-bold">Requirements</p>
-                  <v-btn @click="addRequirementComponent(index)" size="small" color="green" variant="tonal">Add</v-btn>
+                  <v-menu>
+                    <template v-slot:activator="{ props }">
+                      <v-btn v-bind="props" size="small" color="green" variant="tonal">Add</v-btn>
+                    </template>
+                    <v-list>
+                      <v-list-item @click="addRequirementComponent(index, 'Property')">Property</v-list-item>
+                      <v-list-item @click="addRequirementComponent(index, 'Entity')">Entity</v-list-item>
+                      <v-list-item @click="addRequirementComponent(index, 'Attribute')">Attribute</v-list-item>
+                      <v-list-item
+                        @click="addRequirementComponent(index, 'Classification')">Classification</v-list-item>
+                      <v-list-item @click="addRequirementComponent(index, 'Material')">Material</v-list-item>
+                    </v-list>
+                  </v-menu>
                 </div>
+
                 <div v-for="(req, reqIndex) in spec.requirements" :key="`req-${reqIndex}`"
                   class="mb-3 pa-2 border-l-4 d-flex align-center">
                   <div class="flex-grow-1">
                     <div v-if="isRequirementType(req, 'Property')">
+                      <p class="text-caption">Property</p>
                       <v-text-field v-model="req.propertySet" label="Property Set" variant="outlined" density="compact"
                         :rules="[rules.notEmpty]"></v-text-field>
                       <v-text-field v-model="req.name" label="Property Name" variant="outlined" density="compact"
                         :rules="[rules.notEmpty]"></v-text-field>
-
                       <div v-if="typeof req.value === 'object' && req.value !== null"
                         class="pa-2 border rounded bg-grey-lighten-5">
                         <p class="text-caption font-weight-bold">Complex Restriction:</p>
                         <p v-if="req.value.pattern" class="text-caption ml-2">Pattern: <code>{{ req.value.pattern
-                        }}</code></p>
+                            }}</code></p>
                         <p v-if="req.value.enumeration" class="text-caption ml-2">Enumeration: {{
-                          req.value.enumeration.length }} value(s)</p>
+                          req.value.enumeration.length }}
+                          value(s)</p>
                         <v-btn @click="openRestrictionEditor(req.value)" color="grey" variant="tonal" size="small"
                           class="mt-2">
                           Edit Restriction
@@ -180,6 +195,38 @@
                       </div>
                       <v-text-field v-else v-model="req.value" label="Simple Value" variant="outlined"
                         density="compact"></v-text-field>
+                    </div>
+                    <div v-else-if="isRequirementType(req, 'Entity')">
+                      <p class="text-caption">Entity</p>
+                      <v-text-field v-model="req.name" label="Entity Name" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                    </div>
+                    <div v-else-if="isRequirementType(req, 'Attribute')">
+                      <p class="text-caption">Attribute</p>
+                      <v-text-field v-model="req.name" label="Attribute Name" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                      <v-text-field v-model="req.value" label="Attribute Value" variant="outlined"
+                        density="compact"></v-text-field>
+                    </div>
+                    <div v-else-if="isRequirementType(req, 'Classification')">
+                      <p class="text-caption">Classification</p>
+                      <v-text-field v-model="req.system" label="System" variant="outlined"
+                        density="compact"></v-text-field>
+                      <v-text-field v-model="req.value" label="Classification Value" variant="outlined"
+                        density="compact" :rules="[rules.notEmpty]"></v-text-field>
+                    </div>
+                    <div v-else-if="isRequirementType(req, 'Material')">
+                      <p class="text-caption">Material</p>
+                      <v-text-field v-model="req.value" label="Material Value" variant="outlined" density="compact"
+                        :rules="[rules.notEmpty]"></v-text-field>
+                    </div>
+                    <div v-else-if="isRequirementType(req, 'PartOf')">
+                      <p class="text-caption">Part Of</p>
+                      <div class="ml-4">
+                        <p class="text-caption">Entity within PartOf</p>
+                        <v-text-field v-if="req.entity" v-model="req.entity.name" label="Parent Entity Name"
+                          variant="outlined" density="compact" :rules="[rules.notEmpty]"></v-text-field>
+                      </div>
                     </div>
                   </div>
                   <v-btn @click="deleteRequirementComponent(index, reqIndex)" icon="mdi-delete" variant="text"
@@ -289,7 +336,12 @@ import {
   ApplicabilityAttribute,
   ApplicabilityMaterial,
   ApplicabilityPartOf,
-  RequirementProperty
+  RequirementProperty,
+  RequirementEntity,
+  RequirementAttribute,
+  RequirementClassification,
+  RequirementMaterial,
+  RequirementPartOf
 } from '@/models/ids-models.js';
 import { writeIdsToString } from '@/services/ids-writer'
 import RestrictionEditor from './RestrictionEditor.vue'
@@ -322,8 +374,6 @@ const rules = {
 }
 
 // handlers
-
-// --- Helper functions ---
 const isApplicabilityType = (appData, type) => {
   if (type === 'Property')
     return 'propertySet' in appData
@@ -350,30 +400,40 @@ const isRequirementType = (reqData, type) => {
   if (type === 'Property')
     return 'propertySet' in reqData
 
+  if (type === 'Classification')
+    return 'system' in reqData
+
+  if (type === 'Attribute')
+    return 'name' in reqData && !('propertySet' in reqData)
+
+  if (type === 'Material')
+    return 'value' in reqData && !('name' in reqData) && !('system' in reqData) && !('propertySet' in reqData)
+
+  if (type === 'Entity')
+    return 'name' in reqData && !('propertySet' in reqData) && !('system' in reqData)
+
+  if (type === 'PartOf')
+    return 'entity' in reqData || 'classification' in reqData
+
   return false
 }
 
 const handleFileSubmit = async () => {
-  console.log("Handle file submit start", selectedFile)
-
   if (!selectedFile.value) {
     error.value = "No file, Please select a file"
     return
   }
 
-  resetState();
-  isLoading.value = true;
+  resetState()
+  isLoading.value = true
 
   try {
-    console.log("Trying to process file")
-
     const fileContent = await readFileAsText(selectedFile.value)
     const parsedContent = await parseIdsContent(fileContent)
     idsData.value = parsedContent
   }
   catch (e) {
     error.value = e.message
-    console.error("Something went wrong: ", e.message)
   }
   finally {
     isLoading.value = false
@@ -382,21 +442,15 @@ const handleFileSubmit = async () => {
 }
 
 const enterEditMode = () => {
-  console.log("Ender Edit Mode")
   populateEditFormData(idsData.value)
   viewMode.value = 'edit'
 }
 
 const populateEditFormData = (data) => {
-  console.log("Populate edit form data", data)
-
   if (!data)
     return
 
   const plainData = JSON.parse(JSON.stringify(data))
-
-  console.log("test 1: ", plainData.info)
-  console.log("test 2: ", plainData.specifications)
 
   form.info = plainData.info
   form.specifications = plainData.specifications
@@ -446,15 +500,30 @@ const handleEditFormSubmit = () => {
       })
 
       const requirements = specData.requirements.map(reqData => {
-        const requirementPayload = { ...reqData }
-
-        if (requirementPayload.value && typeof requirementPayload.value === 'object' && requirementPayload.value !== null)
-          requirementPayload.value = new Restriction({ ...requirementPayload.value })
+        const payload = { ...reqData }
+        if (payload.value && typeof payload.value === 'object' && payload.value !== null)
+          payload.value = new Restriction({ ...payload.value })
 
         if (isRequirementType(reqData, 'Property'))
-          return new RequirementProperty(requirementPayload)
+          return new RequirementProperty(payload)
 
-        return new RequirementProperty(requirementPayload)
+        if (isRequirementType(reqData, 'Entity'))
+          return new RequirementEntity(payload)
+
+        if (isRequirementType(reqData, 'Attribute'))
+          return new RequirementAttribute(payload)
+
+        if (isRequirementType(reqData, 'Classification'))
+          return new RequirementClassification(payload)
+
+        if (isRequirementType(reqData, 'Material'))
+          return new RequirementMaterial(payload)
+
+        if (isRequirementType(reqData, 'PartOf')) {
+          const nestedEntity = reqData.entity ? new ApplicabilityEntity(reqData.entity) : null
+          return new RequirementPartOf({ ...reqData, entity: nestedEntity })
+        }
+        return new RequirementProperty(payload)
       })
 
       return new Specification({ ...specData, applicability, requirements })
@@ -525,12 +594,25 @@ const deleteApplicabilityComponent = (specIndex, appIndex) => {
   form.specifications[specIndex].applicability.splice(appIndex, 1)
 }
 
-const addRequirementComponent = (specIndex) => {
-  form.specifications[specIndex].requirements.push({
-    propertySet: '',
-    name: '',
-    value: null
-  })
+const addRequirementComponent = (specIndex, type) => {
+  let newComponent = {}
+
+  if (type === 'Property')
+    newComponent = { propertySet: '', name: '', value: null }
+
+  if (type === 'Entity')
+    newComponent = { name: 'Ifc...' }
+
+  if (type === 'Attribute')
+    newComponent = { name: '', value: '' }
+
+  if (type === 'Classification')
+    newComponent = { system: '', value: '' }
+
+  if (type === 'Material')
+    newComponent = { value: '' }
+
+  form.specifications[specIndex].requirements.push(newComponent)
 }
 
 const deleteRequirementComponent = (specIndex, reqIndex) => {
